@@ -22,11 +22,12 @@ run_container() {
     --log-opt max-size=10m --log-opt max-file=3
     --add-host host.docker.internal:host-gateway
     -e "HERMES_UID=$uid" -e "HERMES_GID=$gid" -e "SYNDIC_MODE=$mode"
+    -e "SYNDIC_POLL_SCHEDULE=${SYNDIC_POLL_SCHEDULE:-every 30m}"
     -e "OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
     -v "$hdir:/opt/data" -v "$bdir:/var/lib/syndic")
   [[ "$sdir" == "-" ]] || args+=(-v "$sdir:/run/secrets/syndic:ro")
   [[ "$envf" == "-" ]] || args+=(--env-file "$envf")
-  args+=("$image" sleep infinity)
+  args+=("$image" hermes gateway run)
   log "docker ${args[*]}"
   docker "${args[@]}" >/dev/null
 }

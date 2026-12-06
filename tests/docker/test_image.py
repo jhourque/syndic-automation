@@ -103,6 +103,21 @@ class ImageTests(unittest.TestCase):
         r = self.x("syndic", "emails", "list", check=False)
         self.assertEqual(r.returncode, 1); self.assertIn("DRIVE.json", r.stderr)   # Google non configuré : refus explicite
 
+    def test_09_periodic_job_in_hermes_cron_without_llm(self):
+        hm = ("docker", "exec", "-u", "hermes", self.name, "hermes")
+        def jobs():
+            d = json.loads(sh("docker", "exec", self.name, "cat", "/opt/data/cron/jobs.json").stdout)
+            return [j for j in (d["jobs"] if isinstance(d, dict) else d) if j.get("name") == "syndic-poll"]
+        self.assertEqual(len(jobs()), 1)
+        sh("docker", "exec", self.name, "test", "-x", "/opt/data/scripts/syndic-poll.sh")
+        sh("scripts/prod/stop.sh", env=self.env); sh("scripts/prod/run.sh", env=self.env)       # le conteneur est jetable, la tâche persiste
+        self.assertEqual(len(jobs()), 1)                                                     # pas de doublon au redémarrage
+        self.assertIn("running", sh(*hm, "cron", "status").stdout.lower())                   # le planificateur tourne dans la passerelle
+        self.assertEqual(sh("docker", "port", self.name).stdout.strip(), "")                 # aucun port publié
+        jid = jobs()[0]["id"]
+        sh(*hm, "cron", "run", jid)
+        sh("bash", "-c", f"for i in $(seq 40); do docker exec -u hermes {self.name} hermes cron runs 2>/dev/null | grep -q completed && exit 0; sleep 3; done; exit 1")
+
 
 if __name__ == "__main__":
     unittest.main()

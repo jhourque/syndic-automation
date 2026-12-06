@@ -12,9 +12,9 @@
 7. **Google** : `google-oauth.md` (jetons dans `secrets/`). **LLM** : `llm.md`.
 8. **Déploiement** : `make deploy` (construit, teste, sauvegarde, lance, vérifie). Premier déploiement : pas de sauvegarde préalable.
 9. **Contrôle** : `make status`, `make logs`, `docker exec syndic-hermes syndic doctor`.
-10. **Planification** (cron/systemd de l'hôte, décision D1 : pas de passerelle de messagerie) :
-    `make backup` quotidien ; `make backup-verify` hebdomadaire ; test de restauration complet périodique.
-    Déclenchement périodique des traitements : à décider (recommandé : tâche hôte appelant une commande déterministe `syndic`).
+10. **Planification** : `make backup` quotidien et `make backup-verify` hebdomadaire (cron/systemd de l'hôte). Les traitements périodiques
+    sont portés par le **cron de Hermes** (ADR 0008) : tâche `syndic-poll` créée au démarrage (`SYNDIC_POLL_SCHEDULE`, défaut `every 30m`,
+    `off` pour la désactiver). Suivi : `docker exec -u hermes <c> hermes cron list|runs|incidents`. Sortie dans `hermes-data/cron/output/`.
 
 Mode `PROD_SAFE` : lecture, analyse, classement contrôlé, brouillons ; l'envoi Gmail est désactivé dans le code.
 Une seule instance par volumes : `run.sh` refuse un second conteneur.

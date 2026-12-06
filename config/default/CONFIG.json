@@ -9,5 +9,6 @@
   },
   "appels_de_fonds": {"periodicite": "A_RENSEIGNER", "echeances": []},
   "emails": {"envoi_automatique": false, "brouillon_seulement": true},
-  "traitement": {"lease_secondes": 300, "tentatives_max": 5}
+  "traitement": {"lease_secondes": 300, "tentatives_max": 5},
+  "polling": {"email_query": null, "max_messages": 50}
 }

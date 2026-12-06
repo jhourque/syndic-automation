@@ -16,6 +16,7 @@ from syndic.services.search import search_documents
 from syndic.services.state import StateStore
 from syndic.workflows.ingest_email import ingest_message_tracked
 from syndic.workflows.notices import prepare_notices
+from syndic.workflows.poll import run_poll
 from syndic.workflows.outbound import create_reply_draft, send_draft
 
 AG_DIR = "02_ASSEMBLEES_GENERALES"
@@ -93,6 +94,22 @@ def init_db(ctx, a):
     conn = db.connect(ctx.data_dir / "state" / "syndic.db")
     return {"migrations_applied": db.migrate(conn), "version": db.current_version(conn)}
 def do_recover(ctx, a): return recover(ctx.state(), ctx.mail, ctx.docs).__dict__
+def poll(ctx, a):
+    """Cycle périodique (cron Hermes, sans LLM). `--quiet-if-idle` : aucune sortie s'il n'y a rien à signaler."""
+    try:
+        _, cfg = ctx.config(); pc = cfg.get("polling") or {}
+    except Exception:  # noqa: BLE001 — la configuration absente ne doit pas bloquer la reprise
+        pc = {}
+    mail = docs = err = None
+    try:
+        mail, docs = ctx.mail, ctx.docs
+    except Exception as e:  # noqa: BLE001
+        err = str(e)[:200]
+    rep = run_poll(ctx.state(), mail, docs, query=pc.get("email_query"), max_messages=int(pc.get("max_messages", 50)),
+                   adapters_error=err)
+    return rep if (rep["attention"] or not a.quiet_if_idle) else None
+
+
 def status(ctx, a):
     s = ctx.state(); db.integrity_check(s.conn)
     return {"version": db.current_version(s.conn), "mode": ctx.mode,

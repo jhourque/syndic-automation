@@ -17,7 +17,9 @@ COPY database/       /opt/syndic/database/
 COPY config/default/ /opt/syndic/config/default/
 COPY bin/syndic      /opt/syndic/bin/syndic
 COPY docker/03-syndic-config /etc/cont-init.d/03-syndic-config
-RUN chmod -R go-w,a+rX /opt/syndic && chmod 0755 /opt/syndic/bin/syndic /etc/cont-init.d/03-syndic-config \
+COPY docker/04-syndic-cron /etc/cont-init.d/04-syndic-cron
+COPY docker/hermes-scripts/ /opt/syndic/docker/hermes-scripts/
+RUN chmod -R go-w,a+rX /opt/syndic && chmod 0755 /opt/syndic/bin/syndic /etc/cont-init.d/03-syndic-config /etc/cont-init.d/04-syndic-cron \
  && ln -s /opt/syndic/bin/syndic /usr/local/bin/syndic
 
 # SYNDIC_MODE : valeur sûre par défaut ; DEV n'est choisi que par scripts/dev/run.sh.
@@ -35,7 +37,7 @@ LABEL org.opencontainers.image.title="syndic-hermes" \
       fr.syndic.hermes.version="${HERMES_VERSION}"
 
 # Pas de port publié. Le processus principal est celui d'Hermes (s6, utilisateur hermes pour les services) ;
-# on conserve ENTRYPOINT/CMD officiels : le CMD `sleep infinity` garde le conteneur actif pour `docker exec`.
+# on conserve l'ENTRYPOINT officiel ; le CMD `hermes gateway run` héberge le planificateur cron de Hermes (aucune plateforme de messagerie configurée, aucun port).
 # `syndic health` n'ouvre la base qu'en lecture seule immuable : aucun fichier root ne peut être créé dans le volume.
 HEALTHCHECK --interval=60s --timeout=20s --start-period=90s --retries=3 CMD ["syndic", "health"]
-CMD ["sleep", "infinity"]
+CMD ["hermes", "gateway", "run"]

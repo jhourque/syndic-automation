@@ -48,3 +48,13 @@ class RepoRules(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ShellSyntaxTests(unittest.TestCase):
+    def test_all_shell_scripts_parse(self):
+        import subprocess
+        root = Path(__file__).resolve().parents[2]
+        files = [*root.glob("scripts/**/*.sh"), *root.glob("docker/**/*.sh"), root / "docker/03-syndic-config", root / "docker/04-syndic-cron", root / "bin/syndic"]
+        for f in files:
+            r = subprocess.run(["bash", "-n", str(f)], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, f"{f}: {r.stderr}")

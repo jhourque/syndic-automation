@@ -15,5 +15,5 @@
 
 ## Points ouverts
 - D3 : empêcher l'agent de modifier skills/config en PROD_SAFE (skills et code livrés sont déjà en lecture seule pour l'utilisateur `hermes` ; les 39 skills intégrés restent chargés).
-- Déclencheur périodique des traitements (recommandation : planificateur hôte + commande `syndic` déterministe).
+- Déclencheur périodique : réalisé par le cron de Hermes (ADR 0008) ; rattrapage après panne et notification de l'administrateur non définis.
 - Documents Drive critiques : stratégie de sauvegarde indépendante de Drive à définir par l'administrateur.

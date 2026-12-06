@@ -25,6 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     for name, fn in (("init-db", c.init_db), ("recover", c.do_recover), ("status", c.status), ("health", c.health)):
         groups.add_parser(name).set_defaults(fn=fn)
 
+    p = groups.add_parser("poll"); p.set_defaults(fn=c.poll); p.add_argument("--quiet-if-idle", action="store_true")
     cmd(groups, "backup-db", c.backup_db, db={}, dest={})
     cmd(groups, "verify-db", c.verify_db, db={})
     groups.add_parser("doctor").set_defaults(fn=c.doctor)
@@ -70,7 +71,9 @@ def main(argv: list[str] | None = None) -> int:
     ctx = None
     try:
         ctx = c.Ctx(a.data_dir)
-        print(json.dumps(a.fn(ctx, a), indent=2, ensure_ascii=False, default=str))
+        out = a.fn(ctx, a)
+        if out is not None:
+            print(json.dumps(out, indent=2, ensure_ascii=False, default=str))
         return 0
     except (c.CliError, config.ConfigError, accounting.AccountingError, db.DatabaseError, KeyError, ValueError,
             PermissionError, RuntimeError, FileNotFoundError, json.JSONDecodeError) as e:

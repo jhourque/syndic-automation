@@ -1,0 +1,17 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# Installe la tâche périodique versionnée dans le cron de Hermes (HERMES_HOME persistant). Idempotent :
+#  - le script est recopié depuis l'image à chaque démarrage (jamais de dérive silencieuse) ;
+#  - la tâche "syndic-poll" n'est créée que si elle n'existe pas ; un changement de rythme se fait par `hermes cron edit`
+#    ou en supprimant la tâche (SYNDIC_POLL_SCHEDULE n'est lu qu'à la création). SYNDIC_POLL_SCHEDULE=off : pas de tâche.
+set -eu
+H=/opt/data
+install -d -o hermes -g hermes "$H/scripts"
+install -o hermes -g hermes -m 755 /opt/syndic/docker/hermes-scripts/syndic-poll.sh "$H/scripts/syndic-poll.sh"
+sched="${SYNDIC_POLL_SCHEDULE:-every 30m}"
+[ "$sched" = off ] && { echo "[syndic] tâche périodique désactivée"; exit 0; }
+HM="/command/s6-setuidgid hermes /opt/hermes/.venv/bin/hermes"
+if $HM cron list 2>/dev/null | grep -q "syndic-poll"; then echo "[syndic] tâche syndic-poll déjà présente"; exit 0; fi
+$HM cron create "$sched" --no-agent --script syndic-poll.sh --name syndic-poll --deliver local >/dev/null 2>&1 \
+  || { echo "[syndic] échec de la création de la tâche syndic-poll" >&2; exit 1; }
+echo "[syndic] tâche syndic-poll créée ($sched)"
