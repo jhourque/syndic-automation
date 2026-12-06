@@ -36,5 +36,5 @@ outbox `IN_PROGRESS` réconciliées auprès du service (`find_draft`, `find_sent
 - `operations` n'est pas encore alimentée (calculs financiers : phases 4/accounting).
 - L'idempotence Gmail réel repose sur un en-tête de corrélation à poser et à rechercher : à concevoir en phase 6.
 - Pas de cron/boucle de polling : le déclenchement périodique reste à décider (D1).
-- Tests de reprise exécutés en DEV amd64 avec adaptateurs mock ; « suppression/recréation du conteneur » et
-  « reconstruction ARM64 » restent à démontrer en phases 5 et 7 (ici : seule la persistance du fichier SQLite est testée).
+- Tests de reprise exécutés sur la machine de développement avec adaptateurs mock ; « suppression/recréation du conteneur » et
+  « reconstruction sur une autre machine » restent à démontrer en phases 5 et 7 (ici : seule la persistance du fichier SQLite est testée).

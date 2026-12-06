@@ -22,15 +22,16 @@ vu sur Docker Hub : épingler par digest plutôt que par tag.
 
 Le `Dockerfile` du dépôt Hermes est basé sur `debian:trixie-20261020`, épinglé par digest.
 
-## 2. Compatibilité ARM64
+## 2. Compatibilité d'architecture (amd64 et arm64)
+
+> Décision 2026-12-06 (ADR 0005) : l'application suit l'architecture de l'hôte ; ARM64/Jetson est une possibilité, non une obligation.
 
 - Le manifeste `v0.23.6` contient une entrée `arm64`. CONFIRMÉ.
 - La doc précise que le workflow construit et teste amd64 et arm64. CONFIRMÉ.
-- **Non vérifié** : le fonctionnement réel sur Jetson Orin Nano Super (JetPack, noyau, mémoire). La machine
-  de développement actuelle est `amd64`. **À tester sur le Jetson** (critère « reconstruction sur une
-  autre machine ARM64 »).
+- **Non vérifié** : le fonctionnement réel sur un Jetson Orin Nano Super (JetPack, noyau, mémoire), s'il est utilisé.
+  La machine de développement actuelle est `amd64`. Les tests sont à rejouer sur chaque architecture réellement utilisée.
 - **Point de vigilance** : l'image est lourde (Python 3.14, Node 26, Chromium complet, FFmpeg,
-  webapp et dashboard préconstruits). Le Jetson a de la mémoire limitée. La doc annonce 1 Go minimum
+  webapp et dashboard préconstruits). Un Jetson (si utilisé) a de la mémoire limitée. La doc annonce 1 Go minimum
   et 2 à 4 Go recommandés, plus `--shm-size=1g` si Chromium est utilisé. Nous n'avons pas besoin de
   navigateur : **désactiver les outils navigateur** et fixer `--memory`. À mesurer.
 

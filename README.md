@@ -11,6 +11,7 @@ complet est dans [`CLAUDE.md`](CLAUDE.md).
 - Code, skills et configuration par défaut dans Git ; documents dans Drive ; emails dans Gmail ; état dans SQLite.
 - Le conteneur est jetable. Aucun secret, donnée réelle ou base SQLite dans Git ou dans l'image.
 - Aucune action engageante sans validation humaine. Pas de Docker Compose.
+- Multi-architecture : se construit et se lance sur l'architecture de l'hôte (amd64 ou arm64), voir ADR 0005.
 - Interaction avec l'agent : `docker exec` en TUI ou en ligne de commande (décision D1).
 
 ## Commandes
