@@ -1,0 +1,23 @@
+Message-ID: <msg-0003@fixture>
+From: Quelqu'un <inconnu@exemple.example>
+To: syndic@copro.example
+Subject: Document
+Date: Thu, 12 Mar 2026 09:30:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============0216192953312849611=="
+
+--===============0216192953312849611==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Voir pièce jointe.
+
+--===============0216192953312849611==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="scan001.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQgRklYVFVSRSBTQ0FOIDAwMDM=
+
+--===============0216192953312849611==--

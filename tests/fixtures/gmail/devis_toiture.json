@@ -1,0 +1,19 @@
+{
+  "id": "msg-0002@fixture",
+  "thread_id": "thr-0002",
+  "from": "Toiture Exemple <devis@toiture.example>",
+  "to": [
+    "syndic@copro.example"
+  ],
+  "subject": "Devis réfection toiture",
+  "date": "2026-04-02T10:00:00+00:00",
+  "body": "Ci-joint notre devis.",
+  "attachments": [
+    {
+      "filename": "devis_toiture.pdf",
+      "content_type": "application/pdf",
+      "content_b64": "JVBERi0xLjQgRklYVFVSRSBERVZJUyAwMDAy"
+    }
+  ],
+  "labels": []
+}
