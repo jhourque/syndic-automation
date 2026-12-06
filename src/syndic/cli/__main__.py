@@ -22,7 +22,7 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument(f"--{k.replace('_', '-')}", **({"required": True} | kw))
         return p
 
-    for name, fn in (("init-db", c.init_db), ("recover", c.do_recover), ("status", c.status)):
+    for name, fn in (("init-db", c.init_db), ("recover", c.do_recover), ("status", c.status), ("health", c.health)):
         groups.add_parser(name).set_defaults(fn=fn)
 
     g = groups.add_parser("admin").add_subparsers(dest="cmd", required=True)

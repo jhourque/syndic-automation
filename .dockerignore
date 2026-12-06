@@ -16,3 +16,10 @@ secrets
 tests/recovery
 docs
 config/prod
+tests
+scripts
+Makefile
+README.md
+CLAUDE.md
+.git
+.build

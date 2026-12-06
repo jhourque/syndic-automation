@@ -1,0 +1,4 @@
+# Configuration Hermes versionnée, appliquée à chaque démarrage du conteneur (idempotent) par
+# docker/03-syndic-config via `hermes config set <clé> <valeur JSON>`. Format : <clé><espace><valeur JSON>.
+# Tout le reste (fournisseur LLM, clés, modèle) reste dans le config.yaml / .env persistants de l'administrateur.
+skills.external_dirs ["/opt/syndic/skills"]

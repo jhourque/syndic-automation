@@ -4,7 +4,7 @@ Assistant de préparation et de suivi pour une copropriété de quatre maisons, 
 [Hermes](https://github.com/NousResearch/hermes-agent) (image officielle épinglée). Le cahier des charges
 complet est dans [`CLAUDE.md`](CLAUDE.md).
 
-**État : phase 4 (skills Hermes et CLI).** Fonctionnels : `dev-check`, `dev-init` (crée aussi la base), `dev-test`, `dev-reset CONFIRM=yes`. Les autres cibles échouent avec
+**État : phase 5 (image Docker et lancement).** Fonctionnels : `dev-check`, `dev-init` (crée aussi la base), `dev-test`, `dev-reset CONFIRM=yes`. Les autres cibles échouent avec
 « NON IMPLÉMENTÉ » et indiquent la phase prévue.
 
 ## Principes
@@ -16,6 +16,9 @@ complet est dans [`CLAUDE.md`](CLAUDE.md).
 
 ## Skills
 Six skills dans `skills/` (`copro-admin`, `-accounting`, `-ag`, `-documents`, `-emails`, `-followup`) appelant `bin/syndic`. Voir `docs/architecture/03-skills-et-cli.md`.
+
+## Image et lancement
+`make build`, `make dev-run`, `make image-test` ; PROD via `scripts/prod/run.sh` (`docker run`, sans Compose). Voir `docs/architecture/04-image-et-conteneur.md`.
 
 ## Commandes
 `make dev-check dev-init dev-test dev-run dev-reset` et `make build prod-check deploy status logs stop backup restore recover`.

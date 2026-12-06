@@ -1,0 +1,18 @@
+#!/command/with-contenv sh
+# shellcheck shell=sh
+# Applique la configuration Hermes versionnée au profil persistant (/opt/data). Exécuté en root par s6 après le
+# bootstrap officiel (01, 02). Idempotent. Un échec arrête le démarrage : mieux vaut fermé que mal configuré.
+set -eu
+CONF=/opt/syndic/config/default/hermes-config.txt
+[ -f "$CONF" ] || { echo "[syndic] $CONF absent" >&2; exit 1; }
+while IFS= read -r line; do
+  case "$line" in ''|'#'*) continue ;; esac
+  key="${line%% *}"; val="${line#* }"
+  /command/s6-setuidgid hermes /opt/hermes/.venv/bin/hermes config set "$key" "$val" >/dev/null 2>&1 \
+    || { echo "[syndic] échec : hermes config set $key" >&2; exit 1; }
+done < "$CONF"
+echo "[syndic] configuration Hermes versionnée appliquée"
+# Migrations SQLite compatibles à chaque démarrage (CLAUDE.md §9, étape 2), sous l'utilisateur hermes (UID déjà remappé).
+/command/s6-setuidgid hermes /opt/syndic/bin/syndic init-db >/dev/null \
+  || { echo "[syndic] échec de l'initialisation/migration de la base (droits sur /var/lib/syndic ?)" >&2; exit 1; }
+echo "[syndic] base SQLite prête"

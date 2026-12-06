@@ -1,4 +1,10 @@
 #!/usr/bin/env sh
 # Point d'entrée des skills : `syndic <groupe> <commande> [options]`. Sortie JSON, aucun accès réseau.
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Lancé en root dans le conteneur (docker exec), il redescend à l'utilisateur `hermes` : sinon les fichiers créés
+# dans les volumes appartiendraient à root et casseraient l'agent.
+SELF="$(readlink -f "$0")"
+ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+if [ "$(id -u)" = "0" ] && [ -x /command/s6-setuidgid ] && [ "${SYNDIC_AS_ROOT:-}" != "1" ]; then
+  exec /command/s6-setuidgid hermes "$SELF" "$@"
+fi
 PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m syndic.cli "$@"

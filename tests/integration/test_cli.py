@@ -106,7 +106,10 @@ class CliScenarios(unittest.TestCase):
 
     def test_non_dev_mode_refused_and_send_disabled_in_prod_safe(self):
         with mock.patch.dict(os.environ, {"SYNDIC_MODE": "PROD_SAFE"}):
-            self.assertIn("phase 6", self.run_cli("admin", "validate", ok=False)["message"])
+            self.assertTrue(self.run_cli("admin", "validate")["ok"])                       # sans adaptateur : permis
+            self.assertIn("phase 6", self.run_cli("emails", "list", ok=False)["message"])     # adaptateurs Google absents
+            self.assertIn("envoi désactivé", self.run_cli("emails", "send", "--correlation", "x",
+                                                         "--approved-by", "Admin", ok=False)["message"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Chargement et validation de la configuration de la copropriété (COPROPRIETE.json, CONFIG.json).
 
-Répertoire : `SYNDIC_CONFIG_DIR` sinon `config/` du dépôt ; `default/` puis surcharge par le dossier du mode.
+Couches : `config/` livré (default puis mode), puis `SYNDIC_CONFIG_DIR` (default puis mode).
 Les valeurs « A_RENSEIGNER » signifient que l'administrateur n'a rien fourni : jamais de valeur inventée.
 """
 from __future__ import annotations
@@ -24,20 +24,26 @@ def _deep_merge(a: dict, b: dict) -> dict:
     return out
 
 
-def config_root() -> Path:
+def builtin_root() -> Path:
+    """Configuration livrée avec le code (dépôt ou image) : `config/default` et `config/<mode>`."""
+    return Path(__file__).resolve().parents[3] / "config"
+
+
+def config_roots() -> list[Path]:
+    """Couches, de la plus faible à la plus forte : livrée, puis `SYNDIC_CONFIG_DIR` (effective, non versionnée)."""
     env = os.environ.get("SYNDIC_CONFIG_DIR")
-    return Path(env) if env else Path(__file__).resolve().parents[3] / "config"
+    return [builtin_root()] + ([Path(env)] if env else [])
 
 
-def load(name: str, mode: str = "DEV", root: Path | None = None) -> dict[str, Any]:
-    root = root or config_root()
+def load(name: str, mode: str = "DEV", roots: list[Path] | None = None) -> dict[str, Any]:
     data: dict[str, Any] = {}
-    for sub in ("default", mode.lower().replace("_safe", "")):
-        p = root / sub / name
-        if p.exists():
-            data = _deep_merge(data, json.loads(p.read_text("utf-8")))
+    for root in roots or config_roots():
+        for sub in ("default", mode.lower().replace("_safe", "")):
+            p = root / sub / name
+            if p.exists():
+                data = _deep_merge(data, json.loads(p.read_text("utf-8")))
     if not data:
-        raise ConfigError(f"configuration introuvable : {name} (dans {root})")
+        raise ConfigError(f"configuration introuvable : {name}")
     return data
 
 

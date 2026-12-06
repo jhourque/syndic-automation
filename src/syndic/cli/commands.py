@@ -37,13 +37,26 @@ class Ctx:
 
     def __init__(self, data_dir: Path):
         self.mode = os.environ.get("SYNDIC_MODE", "DEV")
-        if self.mode != "DEV":
-            raise CliError(f"mode {self.mode} : les adaptateurs Google ne sont pas encore implémentés (phase 6)")
         self.data_dir = data_dir
-        self.docs = LocalDriveAdapter(data_dir / "drive")
-        self.mail = GmailMockAdapter(data_dir / "gmail")
+        self._docs = self._mail = None
         self._lock = None
         self._state: StateStore | None = None
+
+    def _need_dev_adapters(self):
+        if self.mode != "DEV":
+            raise CliError(f"mode {self.mode} : les adaptateurs Google ne sont pas encore implémentés (phase 6)")
+
+    @property
+    def docs(self):
+        if self._docs is None:
+            self._need_dev_adapters(); self._docs = LocalDriveAdapter(self.data_dir / "drive")
+        return self._docs
+
+    @property
+    def mail(self):
+        if self._mail is None:
+            self._need_dev_adapters(); self._mail = GmailMockAdapter(self.data_dir / "gmail")
+        return self._mail
 
     def config(self) -> tuple[dict, dict]:
         return cfgmod.load("COPROPRIETE.json", self.mode), cfgmod.load("CONFIG.json", self.mode)
@@ -71,12 +84,36 @@ def _usable_config(ctx: Ctx) -> tuple[dict, dict]:
 
 
 # ---------------------------------------------------------------- système
-def init_db(ctx, a): conn = db.connect(ctx.data_dir / "state" / "syndic.db"); return {"migrations_applied": db.migrate(conn), "version": db.current_version(conn)}
+def init_db(ctx, a):
+    (ctx.data_dir / "state").mkdir(parents=True, exist_ok=True)
+    conn = db.connect(ctx.data_dir / "state" / "syndic.db")
+    return {"migrations_applied": db.migrate(conn), "version": db.current_version(conn)}
 def do_recover(ctx, a): return recover(ctx.state(), ctx.mail, ctx.docs).__dict__
 def status(ctx, a):
     s = ctx.state(); db.integrity_check(s.conn)
     return {"version": db.current_version(s.conn), "mode": ctx.mode,
             "tasks": {r["status"]: r["n"] for r in s.conn.execute("SELECT status, COUNT(*) n FROM tasks GROUP BY status")}}
+
+
+def health(ctx, a):
+    """Sonde de santé : lecture seule, sans verrou, sans création de fichier (utilisable par HEALTHCHECK)."""
+    import sqlite3
+    probs = []
+    p = ctx.data_dir / "state" / "syndic.db"
+    expected = len(db._available(db.MIGRATIONS_DIR))
+    if not p.exists():
+        probs.append("base absente (syndic init-db)")
+    else:
+        try:
+            c = sqlite3.connect(f"file:{p}?mode=ro&immutable=1", uri=True)
+            v = c.execute("SELECT COALESCE(MAX(version),0) FROM schema_migrations").fetchone()[0]
+            if v != expected: probs.append(f"schéma en version {v}, attendu {expected}")
+        except sqlite3.Error as e:
+            probs.append(f"base illisible : {e}")
+    skills = Path(os.environ.get("SYNDIC_SKILLS_DIR", Path(__file__).resolve().parents[3] / "skills"))
+    if len(list(skills.glob("copro-*/SKILL.md"))) != 6: probs.append("skills copro-* absentes")
+    if probs: raise CliError("; ".join(probs))
+    return {"ok": True, "mode": ctx.mode, "schema": expected}
 
 
 # ---------------------------------------------------------------- admin
