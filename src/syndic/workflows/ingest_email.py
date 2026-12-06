@@ -54,3 +54,38 @@ def ingest_message(mail: MailRepository, docs: DocumentRepository, message_id: s
         results.append(AttachmentResult(name, sha, cls.category,
                                         STORED if cls.definitive else TO_VALIDATE, dest, cls.reason))
     return results
+
+
+def ingest_message_tracked(state, mail: MailRepository, docs: DocumentRepository, message_id: str,
+                           dossier: str | None = None, now=None) -> list[AttachmentResult]:
+    """Version persistée : idempotente par événement Gmail, avec tâches de suivi et audit.
+
+    Reprise sûre : un événement COMPLETED n'est jamais retraité ; un événement interrompu est relancé et
+    les pièces déjà classées sont reconnues par leur SHA-256 (aucune copie en double).
+    """
+    from syndic.models import status as S  # import local : évite une dépendance circulaire au chargement
+
+    msg = mail.get_message(message_id)
+    event, _ = state.record_email_event(msg.message_id, msg.thread_id, msg.date, now=now)
+    if event["status"] == S.COMPLETED:
+        return []
+    state.set_email_event_status(msg.message_id, S.IN_PROGRESS, now=now)
+    try:
+        results = ingest_message(mail, docs, message_id, dossier)
+        for r in results:  # tous statuts : une reprise après crash voit les pièces déjà classées comme DUPLICATE
+            if r.destination:
+                state.register_document(r.destination, r.destination, r.sha256, r.category, msg.message_id, now=now)
+            if r.category == "a_valider":
+                state.create_task(f"validate-doc:{r.sha256}", f"Classer la pièce « {r.filename} »", kind="FOLLOWUP",
+                                  detail=r.reason, priority=1, source_type="email_event", source_ref=msg.message_id,
+                                  now=now)
+            elif r.category in ("facture", "releve_bancaire"):
+                state.create_task(f"review-doc:{r.sha256}", f"Vérifier {r.category} « {r.filename} »", kind="FOLLOWUP",
+                                  source_type="email_event", source_ref=msg.message_id, now=now)
+    except Exception as e:  # noqa: BLE001 — l'erreur est persistée puis relancée
+        state.set_email_event_status(msg.message_id, S.RETRYABLE_ERROR, error=str(e)[:500], now=now)
+        raise
+    state.set_email_event_status(msg.message_id, S.COMPLETED,
+                                 summary=f"{len(results)} pièce(s) : " + ", ".join(sorted({r.status for r in results})),
+                                 now=now)
+    return results

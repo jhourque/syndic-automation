@@ -1,0 +1,50 @@
+"""Actions sortantes via l'outbox : intention -> appel -> résultat (CLAUDE.md §8.4).
+
+Un brouillon n'est pas engageant. Un envoi exige une approbation humaine enregistrée en base,
+puis seulement un appel externe. En cas de doute après crash, voir `services/recovery.py`.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+
+from syndic.adapters.base import MailRepository
+from syndic.models import status as S
+from syndic.models.types import Approval, Draft
+from syndic.services.state import StateStore
+
+
+def create_reply_draft(state: StateStore, mail: MailRepository, message_id: str, body: str,
+                       now: datetime | None = None) -> Draft:
+    msg = mail.get_message(message_id)
+    subject = msg.subject if msg.subject.lower().startswith("re:") else f"Re: {msg.subject}"
+    corr = f"reply-{msg.message_id}"
+    key = f"draft:{corr}"
+    ob = state.outbox_enqueue(key, "gmail_draft", {"to": [msg.sender], "subject": subject}, corr, now=now)
+    if ob["status"] == S.COMPLETED:
+        return mail.find_draft(corr)
+    if ob["status"] == S.NEW:
+        state.outbox_begin(key, now=now)
+    draft = mail.create_draft([msg.sender], subject, body, corr, msg.thread_id)  # idempotent côté adaptateur
+    state.outbox_confirm(key, draft.draft_id, now=now)
+    return draft
+
+
+def send_draft(state: StateStore, mail: MailRepository, correlation_id: str, approved_by: str,
+               now: datetime | None = None) -> str:
+    """Envoie un brouillon existant après approbation humaine nominative."""
+    draft = mail.find_draft(correlation_id)
+    if draft is None:
+        raise KeyError(f"brouillon introuvable : {correlation_id}")
+    key = f"send:{correlation_id}"
+    ob = state.outbox_enqueue(key, "gmail_send", {"draft_id": draft.draft_id, "draft_correlation_id": correlation_id}, f"send-{correlation_id}",
+                              requires_approval=True, now=now)
+    if ob["status"] == S.COMPLETED:
+        return ob["external_id"]
+    if ob["status"] == S.WAITING_EXTERNAL:
+        raise RuntimeError(f"{key} : résultat incertain, vérification humaine requise")
+    state.record_approval(key, approved_by, f"send:{draft.draft_id}", now=now)
+    state.outbox_begin(key, now=now)  # IN_PROGRESS enregistré AVANT l'appel
+    sent_id = mail.send_message(draft.draft_id, Approval(approved_by, now or datetime.now().astimezone(),
+                                                         f"send:{draft.draft_id}"))
+    state.outbox_confirm(key, sent_id, now=now)
+    return sent_id

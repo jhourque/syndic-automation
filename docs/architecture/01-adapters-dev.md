@@ -22,8 +22,7 @@ Libellés : `gmail/labels.json`. Brouillons : `gmail/drafts/`. Envoyés : `gmail
 Hash SHA-256, recherche de doublon, classement selon `services/classification.py` (règles §7.3 ; ambiguïté,
 absence de règle ou dossier travaux manquant → `05_HERMES/DOCUMENTS_A_VALIDER`), métadonnées de traçabilité Gmail.
 
-## Limites connues (phase 2)
-- Pas de persistance d'état : idempotence par hash uniquement. La tâche de suivi, l'audit et l'idempotence par
-  événement Gmail relèvent de la phase 3 (SQLite). **Le critère « création d'une tâche de suivi » (§15.1) n'est donc pas encore couvert.**
+## Limites connues
+- État persistant, tâches et reprise : voir `02-etat-et-reprise.md`.
 - Aucun test de bout en bout via Hermes : prévu en phase 4/5.
 - `make dev-run` reste non implémenté (nécessite l'image et les skills).

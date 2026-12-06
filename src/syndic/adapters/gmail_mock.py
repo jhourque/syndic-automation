@@ -19,6 +19,8 @@ from syndic.security.paths import safe_filename
 
 
 class GmailMockAdapter(MailRepository):
+    sent_lookup_is_authoritative = True  # le dossier `sent/` est la seule vérité en DEV
+
     def __init__(self, root: Path):
         self.root = Path(root).resolve()
         for d in ("inbox", "fixtures", "drafts", "sent"):
@@ -142,3 +144,17 @@ class GmailMockAdapter(MailRepository):
             data["approved_at"] = approval.approved_at.isoformat()
             out.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
         return f"sent-{draft_id}"
+
+    def find_draft(self, correlation_id):
+        p = self._draft_path(correlation_id)
+        if not p.exists():
+            return None
+        j = json.loads(p.read_text("utf-8"))
+        return Draft(**{**j, "to": tuple(j["to"])})
+
+    def find_sent(self, correlation_id):
+        for p in (self.root / "sent").glob("*.json"):
+            if json.loads(p.read_text("utf-8")).get("correlation_id") == correlation_id:
+                return f"sent-{p.stem}"
+        return None
+

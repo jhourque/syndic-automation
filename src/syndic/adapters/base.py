@@ -69,3 +69,17 @@ class MailRepository(ABC):
     @abstractmethod
     def send_message(self, draft_id: str, approval: Approval) -> str:
         """Fonction protégée : exige une validation humaine explicite. Renvoie l'identifiant envoyé."""
+
+    # -- réconciliation après crash (CLAUDE.md §9) -------------------------
+    sent_lookup_is_authoritative: bool = False
+    """True si `find_sent` absent PROUVE que rien n'a été envoyé (mock). Gmail réel : False
+    (cohérence éventuelle) -> un résultat introuvable devient une anomalie humaine, jamais un renvoi."""
+
+    @abstractmethod
+    def find_draft(self, correlation_id: str) -> Draft | None:
+        """Retrouve un brouillon par identifiant de corrélation."""
+
+    @abstractmethod
+    def find_sent(self, correlation_id: str) -> str | None:
+        """Retrouve l'identifiant d'un message envoyé par corrélation, ou None."""
+
