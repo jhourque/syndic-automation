@@ -1,0 +1,52 @@
+# Données et état (jamais versionnés) — CLAUDE.md §5.1
+/data/*
+!/data/.gitkeep
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+token*.json
+credentials*.json
+client_secret*.json
+
+# Paramètres locaux hôte / PROD
+config/*/local.*
+config/prod/*
+!config/prod/.gitkeep
+!config/prod/README.md
+settings.local.*
+
+# Emails et documents réels
+*.eml
+!tests/fixtures/**/*.eml
+*.pdf
+!tests/fixtures/**/*.pdf
+
+# Sauvegardes
+backups/
+*.tar.gz
+*.age
+*.gpg
+
+# Python / outils
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Éditeurs / assistants
+.idea/
+.vscode/
+.claude/

@@ -1,0 +1,13 @@
+{
+  "_comment": "MODÈLE. Règles métier par défaut, à confirmer par l'administrateur.",
+  "mode_securite": "DEV",
+  "repartition": {
+    "regle_par_defaut": "egalitaire",
+    "nombre_lots": 4,
+    "arrondi": {"unite": "centime", "methode": "ecart_sur_dernier_lot"},
+    "exceptions": []
+  },
+  "appels_de_fonds": {"periodicite": "A_RENSEIGNER", "echeances": []},
+  "emails": {"envoi_automatique": false, "brouillon_seulement": true},
+  "traitement": {"lease_secondes": 300, "tentatives_max": 5}
+}

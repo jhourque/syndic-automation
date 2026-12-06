@@ -1,0 +1,21 @@
+# syndic-automation
+
+Assistant de préparation et de suivi pour une copropriété de quatre maisons, orchestré par un agent
+[Hermes](https://github.com/NousResearch/hermes-agent) (image officielle épinglée). Le cahier des charges
+complet est dans [`CLAUDE.md`](CLAUDE.md).
+
+**État : phase 1 (squelette).** Seul `make dev-check` est fonctionnel. Les autres cibles échouent avec
+« NON IMPLÉMENTÉ » et indiquent la phase prévue.
+
+## Principes
+- Code, skills et configuration par défaut dans Git ; documents dans Drive ; emails dans Gmail ; état dans SQLite.
+- Le conteneur est jetable. Aucun secret, donnée réelle ou base SQLite dans Git ou dans l'image.
+- Aucune action engageante sans validation humaine. Pas de Docker Compose.
+- Interaction avec l'agent : `docker exec` en TUI ou en ligne de commande (décision D1).
+
+## Commandes
+`make dev-check dev-init dev-test dev-run dev-reset` et `make build prod-check deploy status logs stop backup restore recover`.
+
+## Documentation
+- `docs/architecture/00-audit-hermes.md` : audit de Hermes v0.23.6 et décisions D1 à D4.
+- `docs/decisions/` : ADR.
