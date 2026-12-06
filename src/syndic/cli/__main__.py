@@ -25,6 +25,16 @@ def build_parser() -> argparse.ArgumentParser:
     for name, fn in (("init-db", c.init_db), ("recover", c.do_recover), ("status", c.status), ("health", c.health)):
         groups.add_parser(name).set_defaults(fn=fn)
 
+    cmd(groups, "backup-db", c.backup_db, db={}, dest={})
+    cmd(groups, "verify-db", c.verify_db, db={})
+    groups.add_parser("doctor").set_defaults(fn=c.doctor)
+    g = groups.add_parser("backup").add_subparsers(dest="cmd", required=True)
+    cmd(g, "manifest", c.bk_manifest, dir={}, git_revision={"required": False}, image={"required": False}, hermes_version={"required": False},
+        hermes_digest={"required": False}, cert_sha256={"required": False}, label={"required": False}, arch={"required": False}, schema_version={"required": False})
+    cmd(g, "verify", c.bk_verify, dir={}); cmd(g, "prune", c.bk_prune, root={}, keep={}); cmd(g, "resolve", c.bk_resolve, root={}, ref={})
+    g = groups.add_parser("release").add_subparsers(dest="cmd", required=True)
+    p = cmd(g, "record", c.release_record, dir={}); p.add_argument("--field", action="append", default=[], help="clé=valeur")
+
     g = groups.add_parser("admin").add_subparsers(dest="cmd", required=True)
     cmd(g, "show", c.admin_show); cmd(g, "validate", c.admin_validate)
 

@@ -34,6 +34,7 @@ image_tag() {
 # Paramètres PROD locaux (non versionnés). Défaut : config/prod/settings.env ; surcharge : SYNDIC_SETTINGS.
 load_settings() {
   local f="${SYNDIC_SETTINGS:-$REPO_ROOT/config/prod/settings.env}"
+  SYNDIC_SETTINGS_FILE="$f"
   if [[ -f "$f" ]]; then
     # shellcheck disable=SC1090
     . "$f"
@@ -50,4 +51,11 @@ load_settings() {
   SYNDIC_MEMORY_LIMIT="${SYNDIC_MEMORY_LIMIT:-2g}"; SYNDIC_CPUS="${SYNDIC_CPUS:-2}"
   SYNDIC_MIN_FREE_MB="${SYNDIC_MIN_FREE_MB:-1024}"
   SYNDIC_IMAGE="${SYNDIC_IMAGE:-$(image_tag)}"
+  SYNDIC_BACKUP_KEEP="${SYNDIC_BACKUP_KEEP:-7}"
+  SYNDIC_BACKUP_CERT="${SYNDIC_BACKUP_CERT:-$SYNDIC_HOST_ROOT/backup-cert.pem}"          # clé PUBLIQUE : seule présente sur le serveur
+  SYNDIC_BACKUP_CIPHER="${SYNDIC_BACKUP_CIPHER:-aes-256-gcm}"
+  SYNDIC_RELEASES_DIR="${SYNDIC_RELEASES_DIR:-$SYNDIC_HOST_ROOT/releases}"
 }
+
+# CLI syndic côté hôte (Python de l'hôte, mode DEV par défaut : n'utilise aucun adaptateur Google).
+syn() { PYTHONPATH="$REPO_ROOT/src" SYNDIC_MODE=DEV python3 -m syndic.cli "$@"; }

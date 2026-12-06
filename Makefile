@@ -1,5 +1,5 @@
 # Le Makefile ne contient aucune logique : chaque cible appelle un script versionné.
-.PHONY: dev-stop image-test dev-check dev-init dev-test dev-run dev-reset build prod-check deploy status logs stop backup restore recover
+.PHONY: rollback backup-verify dev-stop image-test dev-check dev-init dev-test dev-run dev-reset build prod-check deploy status logs stop backup restore recover
 
 dev-check:  ; @scripts/dev/check.sh
 dev-init:   ; @scripts/dev/init.sh
@@ -18,3 +18,5 @@ stop:       ; @scripts/prod/stop.sh
 backup:     ; @scripts/backup/backup.sh
 restore:    ; @scripts/backup/restore.sh
 recover:    ; @scripts/prod/recover.sh
+rollback:   ; @scripts/prod/rollback.sh
+backup-verify: ; @scripts/backup/verify.sh

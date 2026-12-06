@@ -4,8 +4,7 @@ Assistant de préparation et de suivi pour une copropriété de quatre maisons, 
 [Hermes](https://github.com/NousResearch/hermes-agent) (image officielle épinglée). Le cahier des charges
 complet est dans [`CLAUDE.md`](CLAUDE.md).
 
-**État : phase 6 (adaptateurs Google, non validés contre un compte réel).** Fonctionnels : `dev-check`, `dev-init` (crée aussi la base), `dev-test`, `dev-reset CONFIRM=yes`. Les autres cibles échouent avec
-« NON IMPLÉMENTÉ » et indiquent la phase prévue.
+**État : phase 7 terminée (sauvegarde chiffrée, restauration, déploiement avec retour arrière, reconstruction).** Adaptateurs Google non validés contre un compte réel ; LLM non configuré ; pas encore testé sur Jetson. Voir `docs/operations/sauvegarde-restauration.md`.
 
 ## Principes
 - Code, skills et configuration par défaut dans Git ; documents dans Drive ; emails dans Gmail ; état dans SQLite.

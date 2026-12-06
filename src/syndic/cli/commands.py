@@ -99,6 +99,64 @@ def status(ctx, a):
             "tasks": {r["status"]: r["n"] for r in s.conn.execute("SELECT status, COUNT(*) n FROM tasks GROUP BY status")}}
 
 
+def backup_db(ctx, a):
+    """Copie cohérente (API de sauvegarde SQLite, compatible WAL) d'une base vers un nouveau fichier, puis contrôle d'intégrité."""
+    src = db.connect(a.db)
+    try:
+        db.backup_database(src, Path(a.dest))
+    finally:
+        src.close()
+    return {"dest": a.dest, "ok": True}
+def verify_db(ctx, a):
+    """Contrôle un fichier SQLite (intégrité) ; pour la base syndic, vérifie aussi que le schéma n'est pas plus récent que le code."""
+    import sqlite3
+    c = sqlite3.connect(f"file:{a.db}?mode=ro&immutable=1", uri=True); c.row_factory = sqlite3.Row
+    try:
+        rows = [r[0] for r in c.execute("PRAGMA integrity_check")]
+        if rows != ["ok"]: raise CliError(f"intégrité SQLite compromise : {rows[:3]}")
+        has = c.execute("SELECT 1 FROM sqlite_master WHERE name='schema_migrations'").fetchone()
+        v = c.execute("SELECT COALESCE(MAX(version),0) FROM schema_migrations").fetchone()[0] if has else None
+    finally:
+        c.close()
+    known = len(db._available(db.MIGRATIONS_DIR))
+    if v is not None and v > known: raise CliError(f"schéma {v} plus récent que le code ({known}) : utiliser une image plus récente")
+    return {"ok": True, "schema_version": v, "code_version": known}
+def bk_manifest(ctx, a):
+    from syndic.services import backup
+    meta = {k: v for k, v in (("git_revision", a.git_revision), ("image", a.image), ("hermes_version", a.hermes_version),
+                              ("hermes_digest", a.hermes_digest), ("cert_sha256", a.cert_sha256), ("label", a.label), ("architecture", a.arch),
+                              ("schema_version", a.schema_version and int(a.schema_version))) if v}
+    return backup.write_manifest(Path(a.dir), meta)
+def bk_verify(ctx, a):
+    from syndic.services import backup
+    p = backup.verify_manifest(Path(a.dir))
+    if p: raise CliError("sauvegarde altérée : " + " ; ".join(p))
+    return {"ok": True, "dir": a.dir}
+def bk_prune(ctx, a):
+    from syndic.services import backup
+    return {"removed": backup.prune(Path(a.root), int(a.keep))}
+def bk_resolve(ctx, a):
+    from syndic.services import backup
+    try: return {"path": str(backup.resolve_backup(Path(a.root), a.ref))}
+    except backup.BackupError as e: raise CliError(str(e)) from e
+def release_record(ctx, a):
+    from syndic.services import backup
+    rec = dict(kv.split("=", 1) for kv in a.field)
+    return {"written": str(backup.record_release(Path(a.dir), rec))}
+def doctor(ctx, a):
+    """Contrôles de bout en bout (lecture seule). Les appels LLM ne sont pas testés : statut NOT_VERIFIED."""
+    checks = []
+    def chk(name, fn):
+        try: checks.append({"check": name, "status": "OK", "detail": fn()})
+        except Exception as e: checks.append({"check": name, "status": "KO", "detail": f"{type(e).__name__}: {str(e)[:200]}"})
+    chk("configuration", lambda: (lambda p: (_ for _ in ()).throw(CliError("; ".join(p))) if p else "exploitable")(cfgmod.problems(*ctx.config())))
+    chk("base_sqlite", lambda: health(ctx, a))
+    chk("drive", lambda: f"{len(ctx.docs.list_files('05_HERMES', {'recursive': False}))} élément(s) lisibles dans 05_HERMES")
+    chk("gmail", lambda: f"{len(ctx.mail.list_messages())} message(s) lisibles")
+    checks.append({"check": "llm", "status": "NOT_VERIFIED", "detail": "aucun appel au modèle n'est effectué par `doctor`"})
+    return {"mode": ctx.mode, "ok": all(c["status"] in ("OK", "NOT_VERIFIED") for c in checks), "checks": checks}
+
+
 def health(ctx, a):
     """Sonde de santé : lecture seule, sans verrou, sans création de fichier (utilisable par HEALTHCHECK)."""
     import sqlite3

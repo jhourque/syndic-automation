@@ -33,11 +33,12 @@ run_container() {
 
 # Attend le statut `healthy` (HEALTHCHECK de l'image), jusqu'à <timeout> secondes.
 wait_healthy() { # <nom> [timeout]
-  local name="$1" t="${2:-180}" s
+  local name="$1" t="${2:-${SYNDIC_HEALTH_TIMEOUT:-180}}" s
   while ((t > 0)); do
     s="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$name" 2>/dev/null || echo gone)"
     [[ "$s" == healthy ]] && return 0
     [[ "$s" == gone ]] && fail "le conteneur $name a disparu (docker logs impossible)"
+    [[ "$s" == unhealthy ]] && break
     sleep 3; t=$((t - 3))
   done
   docker logs --tail 30 "$name" >&2 || true
