@@ -1,0 +1,10 @@
+{
+  "_comment": "MODÈLE. Identifiants des dossiers Drive : valeurs réelles uniquement dans la configuration effective (hors Git).",
+  "folders": {
+    "01_ADMINISTRATION": "A_RENSEIGNER",
+    "02_ASSEMBLEES_GENERALES": "A_RENSEIGNER",
+    "03_COMPTABILITE": "A_RENSEIGNER",
+    "04_TRAVAUX_CONTRATS": "A_RENSEIGNER",
+    "05_HERMES": "A_RENSEIGNER"
+  }
+}

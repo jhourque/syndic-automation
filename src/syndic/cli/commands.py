@@ -8,8 +8,6 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from syndic.adapters.gmail_mock import GmailMockAdapter
-from syndic.adapters.local_drive import LocalDriveAdapter
 from syndic.services import accounting as acc
 from syndic.services import config as cfgmod
 from syndic.services import db
@@ -42,21 +40,27 @@ class Ctx:
         self._lock = None
         self._state: StateStore | None = None
 
-    def _need_dev_adapters(self):
-        if self.mode != "DEV":
-            raise CliError(f"mode {self.mode} : les adaptateurs Google ne sont pas encore implémentés (phase 6)")
+    def _adapters(self):
+        if self._docs is None:
+            from syndic.adapters.factory import AdapterError, build
+            drive = None
+            if self.mode == "PROD_SAFE":
+                try:
+                    drive = cfgmod.load("DRIVE.json", self.mode)
+                except cfgmod.ConfigError as e:
+                    raise CliError(str(e)) from e
+            try:
+                self._docs, self._mail = build(self.mode, self.data_dir, drive)
+            except AdapterError as e:
+                raise CliError(str(e)) from e
 
     @property
     def docs(self):
-        if self._docs is None:
-            self._need_dev_adapters(); self._docs = LocalDriveAdapter(self.data_dir / "drive")
-        return self._docs
+        self._adapters(); return self._docs
 
     @property
     def mail(self):
-        if self._mail is None:
-            self._need_dev_adapters(); self._mail = GmailMockAdapter(self.data_dir / "gmail")
-        return self._mail
+        self._adapters(); return self._mail
 
     def config(self) -> tuple[dict, dict]:
         return cfgmod.load("COPROPRIETE.json", self.mode), cfgmod.load("CONFIG.json", self.mode)

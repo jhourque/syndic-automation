@@ -38,16 +38,17 @@ def create_reply_draft(state: StateStore, mail: MailRepository, message_id: str,
 def send_draft(state: StateStore, mail: MailRepository, correlation_id: str, approved_by: str,
                now: datetime | None = None) -> str:
     """Envoie un brouillon existant après approbation humaine nominative."""
+    key = f"send:{correlation_id}"
+    prior = state.get_outbox(key)  # d'abord l'état local : sur Gmail réel, le brouillon n'existe plus une fois envoyé
+    if prior is not None and prior["status"] == S.COMPLETED:
+        return prior["external_id"]
+    if prior is not None and prior["status"] == S.WAITING_EXTERNAL:
+        raise RuntimeError(f"{key} : résultat incertain, vérification humaine requise")
     draft = mail.find_draft(correlation_id)
     if draft is None:
         raise KeyError(f"brouillon introuvable : {correlation_id}")
-    key = f"send:{correlation_id}"
-    ob = state.outbox_enqueue(key, "gmail_send", {"draft_id": draft.draft_id, "draft_correlation_id": correlation_id}, f"send-{correlation_id}",
-                              requires_approval=True, now=now)
-    if ob["status"] == S.COMPLETED:
-        return ob["external_id"]
-    if ob["status"] == S.WAITING_EXTERNAL:
-        raise RuntimeError(f"{key} : résultat incertain, vérification humaine requise")
+    ob = state.outbox_enqueue(key, "gmail_send", {"draft_id": draft.draft_id, "draft_correlation_id": correlation_id},
+                              f"send-{correlation_id}", requires_approval=True, now=now)
     state.record_approval(key, approved_by, f"send:{draft.draft_id}", now=now)
     state.outbox_begin(key, now=now)  # IN_PROGRESS enregistré AVANT l'appel
     sent_id = mail.send_message(draft.draft_id, Approval(approved_by, now or datetime.now().astimezone(),

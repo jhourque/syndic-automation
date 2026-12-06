@@ -96,12 +96,12 @@ class ImageTests(unittest.TestCase):
     def test_07_no_secret_or_business_data_in_image(self):
         r = sh("docker", "run", "--rm", "--entrypoint", "sh", self.image, "-c",
                "find /opt/syndic -type f \\( -name '*.db' -o -name '.env*' -o -name '*.eml' -o -name '*.pem' -o -name 'token*' \\) | head; "
-               "grep -rIl -E 'sk-or-|client_secret|BEGIN (RSA )?PRIVATE KEY' /opt/syndic | head; echo END")
+               "grep -rIl -E 'sk-or-[A-Za-z0-9]{10,}|GOCSPX-[A-Za-z0-9_-]{20,}|ya29\\.[A-Za-z0-9_-]{20,}|1//[0-9A-Za-z_-]{30,}|BEGIN (RSA )?PRIVATE KEY' /opt/syndic | head; echo END")
         self.assertEqual(r.stdout.strip(), "END")
 
     def test_08_prod_safe_refuses_actions_needing_google(self):
         r = self.x("syndic", "emails", "list", check=False)
-        self.assertEqual(r.returncode, 1); self.assertIn("phase 6", r.stderr)
+        self.assertEqual(r.returncode, 1); self.assertIn("DRIVE.json", r.stderr)   # Google non configuré : refus explicite
 
 
 if __name__ == "__main__":

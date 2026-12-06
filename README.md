@@ -4,7 +4,7 @@ Assistant de préparation et de suivi pour une copropriété de quatre maisons, 
 [Hermes](https://github.com/NousResearch/hermes-agent) (image officielle épinglée). Le cahier des charges
 complet est dans [`CLAUDE.md`](CLAUDE.md).
 
-**État : phase 5 (image Docker et lancement).** Fonctionnels : `dev-check`, `dev-init` (crée aussi la base), `dev-test`, `dev-reset CONFIRM=yes`. Les autres cibles échouent avec
+**État : phase 6 (adaptateurs Google, non validés contre un compte réel).** Fonctionnels : `dev-check`, `dev-init` (crée aussi la base), `dev-test`, `dev-reset CONFIRM=yes`. Les autres cibles échouent avec
 « NON IMPLÉMENTÉ » et indiquent la phase prévue.
 
 ## Principes
