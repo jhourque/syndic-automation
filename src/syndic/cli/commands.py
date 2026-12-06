@@ -1,0 +1,162 @@
+"""Commandes déterministes appelées par les skills. Sortie : JSON sur stdout ; erreurs : JSON sur stderr, code 1."""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from syndic.adapters.gmail_mock import GmailMockAdapter
+from syndic.adapters.local_drive import LocalDriveAdapter
+from syndic.services import accounting as acc
+from syndic.services import config as cfgmod
+from syndic.services import db
+from syndic.services.recovery import recover
+from syndic.services.search import search_documents
+from syndic.services.state import StateStore
+from syndic.workflows.ingest_email import ingest_message_tracked
+from syndic.workflows.notices import prepare_notices
+from syndic.workflows.outbound import create_reply_draft, send_draft
+
+AG_DIR = "02_ASSEMBLEES_GENERALES"
+VALIDATION_DIR = "05_HERMES/DOCUMENTS_A_VALIDER"
+
+
+class CliError(Exception):
+    pass
+
+
+def _rows(rows) -> list[dict[str, Any]]:
+    return [dict(r) for r in rows]
+
+
+class Ctx:
+    """Contexte d'exécution. DEV uniquement : adaptateurs locaux ; aucun module réseau n'est utilisé."""
+
+    def __init__(self, data_dir: Path):
+        self.mode = os.environ.get("SYNDIC_MODE", "DEV")
+        if self.mode != "DEV":
+            raise CliError(f"mode {self.mode} : les adaptateurs Google ne sont pas encore implémentés (phase 6)")
+        self.data_dir = data_dir
+        self.docs = LocalDriveAdapter(data_dir / "drive")
+        self.mail = GmailMockAdapter(data_dir / "gmail")
+        self._lock = None
+        self._state: StateStore | None = None
+
+    def config(self) -> tuple[dict, dict]:
+        return cfgmod.load("COPROPRIETE.json", self.mode), cfgmod.load("CONFIG.json", self.mode)
+
+    def state(self) -> StateStore:
+        if self._state is None:
+            (self.data_dir / "state").mkdir(parents=True, exist_ok=True)
+            self._lock = db.InstanceLock(self.data_dir / "state" / "syndic.lock", timeout=15).acquire()
+            conn = db.connect(self.data_dir / "state" / "syndic.db")
+            db.migrate(conn)
+            self._state = StateStore(conn)
+        return self._state
+
+    def close(self):
+        if self._lock:
+            self._lock.release()
+
+
+def _usable_config(ctx: Ctx) -> tuple[dict, dict]:
+    copro, cfg = ctx.config()
+    probs = cfgmod.problems(copro, cfg)
+    if probs:
+        raise CliError("configuration incomplète : " + " ; ".join(probs))
+    return copro, cfg
+
+
+# ---------------------------------------------------------------- système
+def init_db(ctx, a): conn = db.connect(ctx.data_dir / "state" / "syndic.db"); return {"migrations_applied": db.migrate(conn), "version": db.current_version(conn)}
+def do_recover(ctx, a): return recover(ctx.state(), ctx.mail, ctx.docs).__dict__
+def status(ctx, a):
+    s = ctx.state(); db.integrity_check(s.conn)
+    return {"version": db.current_version(s.conn), "mode": ctx.mode,
+            "tasks": {r["status"]: r["n"] for r in s.conn.execute("SELECT status, COUNT(*) n FROM tasks GROUP BY status")}}
+
+
+# ---------------------------------------------------------------- admin
+def admin_show(ctx, a):
+    copro, cfg = ctx.config()
+    return {"copropriete": copro, "config": cfg, "problems": cfgmod.problems(copro, cfg)}
+def admin_validate(ctx, a):
+    p = cfgmod.problems(*ctx.config()); return {"ok": not p, "problems": p}
+
+
+# ---------------------------------------------------------------- comptabilité
+def acc_prepare(ctx, a):
+    copro, cfg = _usable_config(ctx)
+    total = acc.parse_amount_cents(a.amount)
+    calc = acc.call_for_funds(total, copro, cfg, a.type)
+    key = f"call:{a.type or 'courant'}:{a.period}:{total}"
+    op, created = ctx.state().upsert_operation(key, "appel_de_fonds", {**calc, "label": a.label, "period": a.period, "type": a.type})
+    if not created and json.loads(op["payload"]).get("shares_cents") != calc["shares_cents"]:
+        raise CliError(f"{key} existe avec une autre répartition (configuration modifiée ?) : annulation humaine requise")
+    return {"operation": key, "status": op["status"], "created": created, **calc,
+            "next": "VALIDATION HUMAINE REQUISE avant toute notification ; rien n'a été envoyé."}
+def acc_show(ctx, a):
+    op = ctx.state().get_operation(a.key)
+    if op is None: raise CliError(f"opération introuvable : {a.key}")
+    return {**dict(op), "payload": json.loads(op["payload"]), "result": json.loads(op["result"]) if op["result"] else None}
+def acc_reconcile(ctx, a):
+    s = ctx.state(); op = s.get_operation(a.key)
+    if op is None: raise CliError(f"opération introuvable : {a.key}")
+    payments = json.loads(Path(a.payments).read_text("utf-8"))
+    res = acc.reconcile(json.loads(op["payload"])["shares_cents"], payments)
+    s.set_operation_result(a.key, res)
+    for lot, v in res["lots"].items():
+        if v["status"] in ("PARTIAL", "UNPAID", "OVERPAID"):
+            s.create_task(f"reconcile:{a.key}:{lot}:{v['received_cents']}",
+                          f"{lot} : règlement {v['status']} (solde {acc.fmt(v['balance_cents'])} €)", kind="FOLLOWUP",
+                          priority=2, source_type="operation", source_ref=a.key)
+    return res
+def acc_notices(ctx, a):
+    copro, _ = _usable_config(ctx)
+    return prepare_notices(ctx.state(), ctx.mail, a.key, copro, a.label, a.due)
+
+
+# ---------------------------------------------------------------- AG / documents
+def ag_search(ctx, a): return search_documents(ctx.docs, AG_DIR, a.query)
+def doc_search(ctx, a):
+    if a.sha256: return {"hits": [m.path for m in ctx.docs.search("", {"sha256": a.sha256})]}
+    return search_documents(ctx.docs, a.folder or ".", a.query or "")
+def doc_to_validate(ctx, a):
+    return {"documents": [{"path": m.path, "reason": m.custom.get("classification_reason"),
+                           "source_message": m.custom.get("gmail_message_id")} for m in ctx.docs.list_files(VALIDATION_DIR, {"recursive": True})]}
+def doc_metadata(ctx, a):
+    m = ctx.docs.get_metadata(a.path); return {"path": m.path, "size": m.size, "sha256": m.sha256, "custom": m.custom}
+
+
+# ---------------------------------------------------------------- emails
+def _msg(m, body=False):
+    d = {"id": m.message_id, "thread": m.thread_id, "from": m.sender, "subject": m.subject, "date": m.date.isoformat(),
+         "labels": list(m.labels), "attachments": [x.filename for x in m.attachments]}
+    if body: d["body"] = m.body
+    return d
+def em_list(ctx, a): return {"messages": [_msg(m) for m in ctx.mail.list_messages(a.query, a.label)]}
+def em_show(ctx, a): return _msg(ctx.mail.get_message(a.id), body=True)
+def em_ingest(ctx, a):
+    res = ingest_message_tracked(ctx.state(), ctx.mail, ctx.docs, a.id, a.dossier)
+    return {"message": a.id, "attachments": [r.__dict__ for r in res]}
+def em_draft(ctx, a):
+    body = Path(a.body_file).read_text("utf-8") if a.body_file else a.body
+    if not body: raise CliError("--body ou --body-file requis")
+    d = create_reply_draft(ctx.state(), ctx.mail, a.id, body)
+    return {"draft_id": d.draft_id, "correlation_id": d.correlation_id, "to": list(d.to), "subject": d.subject, "sent": False}
+def em_send(ctx, a):
+    if ctx.mode != "DEV":
+        raise CliError("envoi désactivé hors DEV : le brouillon est envoyé par un humain")
+    return {"sent_id": send_draft(ctx.state(), ctx.mail, a.correlation, a.approved_by), "approved_by": a.approved_by}
+
+
+# ---------------------------------------------------------------- suivi
+def _t(rows): return [{k: r[k] for k in ("idempotency_key", "kind", "title", "status", "priority", "due_date", "detail")} for r in rows]
+def fu_list(ctx, a): return {"tasks": _t(ctx.state().list_tasks())}
+def fu_overdue(ctx, a): return {"tasks": _t(ctx.state().list_tasks(overdue_before=date.today().isoformat()))}
+def fu_anomalies(ctx, a): return {"tasks": _t(ctx.state().list_tasks(kinds=("ANOMALY",)))}
+def fu_complete(ctx, a):
+    ctx.state().complete_followup(a.key, a.by); return {"completed": a.key, "by": a.by}

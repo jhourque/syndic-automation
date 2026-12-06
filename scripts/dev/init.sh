@@ -8,4 +8,4 @@ for d in drive/01_ADMINISTRATION drive/02_ASSEMBLEES_GENERALES drive/03_COMPTABI
          state logs tmp; do mkdir -p "$D/$d"; done
 cp -n "$REPO_ROOT"/tests/fixtures/gmail/* "$D/gmail/fixtures/"
 log "Arborescence DEV prête : $D"
-PYTHONPATH="$REPO_ROOT/src" python3 -m syndic.cli init-db --data-dir "$D"
+PYTHONPATH="$REPO_ROOT/src" python3 -m syndic.cli --data-dir "$D" init-db

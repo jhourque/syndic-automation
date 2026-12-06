@@ -1,14 +1,44 @@
 {
   "_comment": "MODÈLE. Aucune donnée réelle. Les valeurs réelles sont fournies par l'administrateur et conservées hors Git.",
   "nom": "A_RENSEIGNER",
-  "adresse": {"ligne1": "A_RENSEIGNER", "code_postal": "A_RENSEIGNER", "ville": "A_RENSEIGNER"},
+  "adresse": {
+    "ligne1": "A_RENSEIGNER",
+    "code_postal": "A_RENSEIGNER",
+    "ville": "A_RENSEIGNER"
+  },
   "immatriculation": "A_RENSEIGNER",
-  "syndic": {"nom": "A_RENSEIGNER", "email": "A_RENSEIGNER"},
-  "banque": {"etablissement": "A_RENSEIGNER", "acces": "consultation_seule"},
+  "syndic": {
+    "nom": "A_RENSEIGNER",
+    "email": "A_RENSEIGNER"
+  },
+  "banque": {
+    "etablissement": "A_RENSEIGNER",
+    "acces": "consultation_seule"
+  },
   "lots": [
-    {"id": "LOT-1", "proprietaire_ref": "A_RENSEIGNER", "tantiemes": null},
-    {"id": "LOT-2", "proprietaire_ref": "A_RENSEIGNER", "tantiemes": null},
-    {"id": "LOT-3", "proprietaire_ref": "A_RENSEIGNER", "tantiemes": null},
-    {"id": "LOT-4", "proprietaire_ref": "A_RENSEIGNER", "tantiemes": null}
+    {
+      "id": "LOT-1",
+      "proprietaire_ref": "A_RENSEIGNER",
+      "tantiemes": null,
+      "email": "A_RENSEIGNER"
+    },
+    {
+      "id": "LOT-2",
+      "proprietaire_ref": "A_RENSEIGNER",
+      "tantiemes": null,
+      "email": "A_RENSEIGNER"
+    },
+    {
+      "id": "LOT-3",
+      "proprietaire_ref": "A_RENSEIGNER",
+      "tantiemes": null,
+      "email": "A_RENSEIGNER"
+    },
+    {
+      "id": "LOT-4",
+      "proprietaire_ref": "A_RENSEIGNER",
+      "tantiemes": null,
+      "email": "A_RENSEIGNER"
+    }
   ]
 }

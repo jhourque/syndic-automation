@@ -13,20 +13,26 @@ from syndic.models.types import Approval, Draft
 from syndic.services.state import StateStore
 
 
-def create_reply_draft(state: StateStore, mail: MailRepository, message_id: str, body: str,
-                       now: datetime | None = None) -> Draft:
-    msg = mail.get_message(message_id)
-    subject = msg.subject if msg.subject.lower().startswith("re:") else f"Re: {msg.subject}"
-    corr = f"reply-{msg.message_id}"
+def create_draft_tracked(state: StateStore, mail: MailRepository, corr: str, to: list[str], subject: str,
+                         body: str, thread_id: str | None = None, now: datetime | None = None) -> Draft:
+    """Brouillon via l'outbox (intention -> création -> confirmation). Idempotent par `corr`."""
     key = f"draft:{corr}"
-    ob = state.outbox_enqueue(key, "gmail_draft", {"to": [msg.sender], "subject": subject}, corr, now=now)
+    ob = state.outbox_enqueue(key, "gmail_draft", {"to": to, "subject": subject}, corr, now=now)
     if ob["status"] == S.COMPLETED:
         return mail.find_draft(corr)
     if ob["status"] == S.NEW:
         state.outbox_begin(key, now=now)
-    draft = mail.create_draft([msg.sender], subject, body, corr, msg.thread_id)  # idempotent côté adaptateur
+    draft = mail.create_draft(to, subject, body, corr, thread_id)  # idempotent côté adaptateur
     state.outbox_confirm(key, draft.draft_id, now=now)
     return draft
+
+
+def create_reply_draft(state: StateStore, mail: MailRepository, message_id: str, body: str,
+                       now: datetime | None = None) -> Draft:
+    msg = mail.get_message(message_id)
+    subject = msg.subject if msg.subject.lower().startswith("re:") else f"Re: {msg.subject}"
+    return create_draft_tracked(state, mail, f"reply-{msg.message_id}", [msg.sender], subject, body,
+                                msg.thread_id, now)
 
 
 def send_draft(state: StateStore, mail: MailRepository, correlation_id: str, approved_by: str,

@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+# Point d'entrée des skills : `syndic <groupe> <commande> [options]`. Sortie JSON, aucun accès réseau.
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PYTHONPATH="$ROOT/src${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m syndic.cli "$@"

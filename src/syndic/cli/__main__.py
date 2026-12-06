@@ -1,46 +1,73 @@
-"""CLI déterministe. DEV uniquement pour l'instant : adaptateurs locaux/mock, verrou d'instance, aucune action externe.
-
-  python -m syndic.cli init-db   [--data-dir data/dev]
-  python -m syndic.cli recover   [--data-dir data/dev]
-  python -m syndic.cli status    [--data-dir data/dev]
-"""
+"""CLI déterministe `python -m syndic.cli <groupe> <commande>`. DEV uniquement (adaptateurs locaux)."""
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from syndic.adapters.gmail_mock import GmailMockAdapter
-from syndic.adapters.local_drive import LocalDriveAdapter
-from syndic.services import db
-from syndic.services.recovery import recover
-from syndic.services.state import StateStore
+from syndic.cli import commands as c
+from syndic.services import accounting, config, db
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="syndic")
+    ap.add_argument("--data-dir", type=Path, default=Path(os.environ.get("SYNDIC_DATA_DIR", "data/dev")))
+    groups = ap.add_subparsers(dest="group", required=True)
+
+    def cmd(sub, name, fn, **args):
+        p = sub.add_parser(name); p.set_defaults(fn=fn)
+        for k, kw in args.items():
+            p.add_argument(f"--{k.replace('_', '-')}", **({"required": True} | kw))
+        return p
+
+    for name, fn in (("init-db", c.init_db), ("recover", c.do_recover), ("status", c.status)):
+        groups.add_parser(name).set_defaults(fn=fn)
+
+    g = groups.add_parser("admin").add_subparsers(dest="cmd", required=True)
+    cmd(g, "show", c.admin_show); cmd(g, "validate", c.admin_validate)
+
+    g = groups.add_parser("accounting").add_subparsers(dest="cmd", required=True)
+    cmd(g, "prepare-call", c.acc_prepare, amount={"help": "ex. 1234,56"}, period={"help": "ex. 2026-T1"},
+        label={}, type={"required": False, "default": None, "help": "type d'opération (exceptions de répartition)"})
+    cmd(g, "show", c.acc_show, key={})
+    cmd(g, "reconcile", c.acc_reconcile, key={}, payments={"help": "fichier JSON [{lot, amount_cents, ...}]"})
+    cmd(g, "notices", c.acc_notices, key={}, label={}, due={"help": "AAAA-MM-JJ"})
+
+    g = groups.add_parser("ag").add_subparsers(dest="cmd", required=True)
+    cmd(g, "search", c.ag_search, query={})
+
+    g = groups.add_parser("documents").add_subparsers(dest="cmd", required=True)
+    cmd(g, "search", c.doc_search, query={"required": False}, folder={"required": False}, sha256={"required": False})
+    cmd(g, "to-validate", c.doc_to_validate); cmd(g, "metadata", c.doc_metadata, path={})
+
+    g = groups.add_parser("emails").add_subparsers(dest="cmd", required=True)
+    cmd(g, "list", c.em_list, query={"required": False}, label={"required": False})
+    cmd(g, "show", c.em_show, id={})
+    cmd(g, "ingest", c.em_ingest, id={}, dossier={"required": False})
+    cmd(g, "draft-reply", c.em_draft, id={}, body={"required": False}, body_file={"required": False})
+    cmd(g, "send", c.em_send, correlation={}, approved_by={"help": "nom de la personne qui valide"})
+
+    g = groups.add_parser("followup").add_subparsers(dest="cmd", required=True)
+    cmd(g, "list", c.fu_list); cmd(g, "overdue", c.fu_overdue); cmd(g, "anomalies", c.fu_anomalies)
+    cmd(g, "complete", c.fu_complete, key={}, by={"help": "nom de la personne"})
+    return ap
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="syndic")
-    ap.add_argument("command", choices=["init-db", "recover", "status"])
-    ap.add_argument("--data-dir", default="data/dev", type=Path)
-    a = ap.parse_args(argv)
-    d = a.data_dir
-    (d / "state").mkdir(parents=True, exist_ok=True)
+    a = build_parser().parse_args(argv)
+    ctx = None
     try:
-        with db.InstanceLock(d / "state" / "syndic.lock"):
-            conn = db.connect(d / "state" / "syndic.db")
-            if a.command == "init-db":
-                print(json.dumps({"migrations_applied": db.migrate(conn), "version": db.current_version(conn)}))
-            elif a.command == "recover":
-                rep = recover(StateStore(conn), GmailMockAdapter(d / "gmail"), LocalDriveAdapter(d / "drive"))
-                print(json.dumps(rep.__dict__, indent=2, ensure_ascii=False))
-            else:
-                db.integrity_check(conn)
-                rows = conn.execute("SELECT status, COUNT(*) n FROM tasks GROUP BY status").fetchall()
-                print(json.dumps({"version": db.current_version(conn), "tasks": {r["status"]: r["n"] for r in rows}}))
-    except db.DatabaseError as e:
-        print(f"ERREUR : {e}", file=sys.stderr)
+        ctx = c.Ctx(a.data_dir)
+        print(json.dumps(a.fn(ctx, a), indent=2, ensure_ascii=False, default=str))
+        return 0
+    except (c.CliError, config.ConfigError, accounting.AccountingError, db.DatabaseError, KeyError, ValueError,
+            PermissionError, RuntimeError, FileNotFoundError, json.JSONDecodeError) as e:
+        print(json.dumps({"error": type(e).__name__, "message": str(e)}, ensure_ascii=False), file=sys.stderr)
         return 1
-    return 0
+    finally:
+        if ctx: ctx.close()
 
 
 if __name__ == "__main__":

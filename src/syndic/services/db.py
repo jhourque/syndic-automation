@@ -4,6 +4,7 @@ from __future__ import annotations
 import fcntl
 import re
 import sqlite3
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -96,18 +97,23 @@ def backup_database(conn: sqlite3.Connection, dest: Path) -> None:
 class InstanceLock:
     """Une seule instance active par base (CLAUDE.md §9) : verrou `flock` non bloquant."""
 
-    def __init__(self, path: Path | str):
+    def __init__(self, path: Path | str, timeout: float = 0.0):
         self.path = Path(path)
+        self.timeout = timeout  # attente bornée (s) : utile pour des appels CLI courts successifs
         self._fd = None
 
     def acquire(self) -> "InstanceLock":
         self._fd = open(self.path, "a+")
-        try:
-            fcntl.flock(self._fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as e:
-            self._fd.close(); self._fd = None
-            raise DatabaseError(f"une autre instance utilise déjà cette base ({self.path})") from e
-        return self
+        deadline = time.monotonic() + self.timeout
+        while True:
+            try:
+                fcntl.flock(self._fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                return self
+            except BlockingIOError as e:
+                if time.monotonic() >= deadline:
+                    self._fd.close(); self._fd = None
+                    raise DatabaseError(f"une autre instance utilise déjà cette base ({self.path})") from e
+                time.sleep(0.1)
 
     def release(self) -> None:
         if self._fd:

@@ -218,3 +218,50 @@ class StateStore:
             self.conn.execute("UPDATE outbox SET status=?, last_error=?, updated_at=? WHERE idempotency_key=?",
                               (status, error, _iso(now or _now()), key))
             self.audit("outbox.status", subject=key, details={"status": status, "error": error}, now=now)
+
+    # -- opérations métier ------------------------------------------
+    def upsert_operation(self, key: str, kind: str, payload: dict[str, Any], status: str = S.WAITING_APPROVAL,
+                         now: datetime | None = None) -> tuple[sqlite3.Row, bool]:
+        """Idempotent par `key`. Renvoie (ligne, créée?). Ne modifie jamais une opération existante."""
+        t = _iso(now or _now())
+        with self.tx():
+            cur = self.conn.execute(
+                "INSERT OR IGNORE INTO operations(idempotency_key,kind,status,payload,created_at,updated_at)"
+                " VALUES(?,?,?,?,?,?)", (key, kind, status, json.dumps(payload, sort_keys=True), t, t))
+            if cur.rowcount == 1:
+                self.audit("operation.prepared", subject=key, details={"kind": kind, "status": status}, now=now)
+        return self.get_operation(key), cur.rowcount == 1
+
+    def get_operation(self, key: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM operations WHERE idempotency_key=?", (key,)).fetchone()
+
+    def set_operation_result(self, key: str, result: dict[str, Any], now: datetime | None = None) -> None:
+        with self.tx():
+            self.conn.execute("UPDATE operations SET result=?, updated_at=? WHERE idempotency_key=?",
+                              (json.dumps(result, sort_keys=True), _iso(now or _now()), key))
+            self.audit("operation.result", subject=key, now=now)
+
+    # -- suivi ------------------------------------------------------
+    def list_tasks(self, kinds: tuple[str, ...] = ("FOLLOWUP", "ANOMALY"), open_only: bool = True,
+                   overdue_before: str | None = None) -> list[sqlite3.Row]:
+        marks = ",".join("?" * len(kinds))
+        sql = f"SELECT * FROM tasks WHERE kind IN ({marks})"
+        args: list[Any] = list(kinds)
+        if open_only:
+            sql += " AND status NOT IN ('COMPLETED','CANCELLED','FAILED')"
+        if overdue_before:
+            sql += " AND due_date IS NOT NULL AND due_date < ?"
+            args.append(overdue_before)
+        return self.conn.execute(sql + " ORDER BY priority DESC, due_date IS NULL, due_date, id", args).fetchall()
+
+    def complete_followup(self, key: str, actor: str, now: datetime | None = None) -> None:
+        """Clôture une tâche de suivi/anomalie par un humain nommé. Les tâches PROCESSING sont exclues."""
+        if not actor or not actor.strip():
+            raise ValueError("acteur obligatoire")
+        with self.tx():
+            t = self.get_task(key)
+            if t is None or t["kind"] == "PROCESSING":
+                raise KeyError(f"tâche de suivi introuvable : {key}")
+            self.conn.execute("UPDATE tasks SET status='COMPLETED', updated_at=? WHERE id=?",
+                              (_iso(now or _now()), t["id"]))
+            self.audit("task.completed_by_human", actor=actor, subject=key, now=now)
