@@ -48,6 +48,21 @@ def build_parser() -> argparse.ArgumentParser:
 
     g = groups.add_parser("ag").add_subparsers(dest="cmd", required=True)
     cmd(g, "search", c.ag_search, query={})
+    cmd(g, "create", c.ag_create, date={"help": "AAAA-MM-JJ"}, place={"required": False}, kind={"required": False, "default": "ordinaire"})
+    cmd(g, "show", c.ag_show, key={})
+    cmd(g, "agenda-add", c.ag_agenda_add, key={}, title={}, majority={"help": "art24 | art25 | art26"},
+        description={"required": False}, position={"required": False})
+    cmd(g, "convocations", c.ag_convocations, key={}, as_of={"required": False, "help": "date du jour simulée (DEV)"}).add_argument(
+        "--even-if-late", action="store_true")
+    cmd(g, "mark-convoked", c.ag_mark_convoked, key={}, on={"help": "date réelle d'envoi AAAA-MM-JJ"}, approved_by={})
+    cmd(g, "open", c.ag_open, key={}, approved_by={})
+    cmd(g, "attendance", c.ag_attendance, key={}, lot={}, mode={"help": "present | represente | absent"},
+        attendee={"required": False}, recorded_by={})
+    cmd(g, "vote", c.ag_vote, key={}, item={"help": "numéro de résolution"}, votes={"help": "LOT-1=pour,LOT-2=contre,LOT-3=abstention"}, recorded_by={})
+    cmd(g, "tally", c.ag_tally, key={}, item={})
+    cmd(g, "close", c.ag_close, key={}, approved_by={})
+    cmd(g, "minutes", c.ag_minutes, key={})
+    cmd(g, "validate-minutes", c.ag_validate_minutes, key={}, approved_by={})
 
     g = groups.add_parser("documents").add_subparsers(dest="cmd", required=True)
     cmd(g, "search", c.doc_search, query={"required": False}, folder={"required": False}, sha256={"required": False})

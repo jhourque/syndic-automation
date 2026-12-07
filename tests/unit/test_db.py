@@ -16,7 +16,7 @@ def fresh(path=":memory:"):
 class SchemaTests(unittest.TestCase):
     def test_migrate_idempotent_and_versioned(self):
         c = db.connect(":memory:")
-        self.assertEqual(db.migrate(c), [1]); self.assertEqual(db.migrate(c), []); self.assertEqual(db.current_version(c), 1)
+        self.assertEqual(db.migrate(c), [1, 2]); self.assertEqual(db.migrate(c), []); self.assertEqual(db.current_version(c), 2)
         db.integrity_check(c)
 
     def test_schema_sql_matches_migrations(self):

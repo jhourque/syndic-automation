@@ -4,11 +4,58 @@
   "repartition": {
     "regle_par_defaut": "egalitaire",
     "nombre_lots": 4,
-    "arrondi": {"unite": "centime", "methode": "ecart_sur_dernier_lot"},
+    "arrondi": {
+      "unite": "centime",
+      "methode": "ecart_sur_dernier_lot"
+    },
     "exceptions": []
   },
-  "appels_de_fonds": {"periodicite": "A_RENSEIGNER", "echeances": []},
-  "emails": {"envoi_automatique": false, "brouillon_seulement": true},
-  "traitement": {"lease_secondes": 300, "tentatives_max": 5},
-  "polling": {"email_query": null, "max_messages": 50}
+  "appels_de_fonds": {
+    "periodicite": "A_RENSEIGNER",
+    "echeances": []
+  },
+  "emails": {
+    "envoi_automatique": false,
+    "brouillon_seulement": true
+  },
+  "traitement": {
+    "lease_secondes": 300,
+    "tentatives_max": 5
+  },
+  "polling": {
+    "email_query": null,
+    "max_messages": 50
+  },
+  "assemblee": {
+    "_a_confirmer": "RÈGLES JURIDIQUES PRÉ-REMPLIES (loi du 10 juillet 1965 et décret du 17 mars 1967, telles que connues de l'assistant). À CONFIRMER par l'administrateur avant tout usage réel ; le code applique uniquement ces valeurs.",
+    "delai_convocation_jours": 21,
+    "lieu_par_defaut": "A_RENSEIGNER",
+    "quorum_minimum_pourcent": 0,
+    "majorites": {
+      "art24": {
+        "libelle": "Majorité simple (art. 24) : voix POUR > moitié des voix exprimées (abstentions exclues)",
+        "base": "exprimees",
+        "num": 1,
+        "den": 2,
+        "strict": true,
+        "majorite_des_membres": false
+      },
+      "art25": {
+        "libelle": "Majorité absolue (art. 25) : voix POUR > moitié des voix de tous les copropriétaires",
+        "base": "total",
+        "num": 1,
+        "den": 2,
+        "strict": true,
+        "majorite_des_membres": false
+      },
+      "art26": {
+        "libelle": "Double majorité (art. 26) : majorité des copropriétaires ET au moins 2/3 des voix de tous",
+        "base": "total",
+        "num": 2,
+        "den": 3,
+        "strict": false,
+        "majorite_des_membres": true
+      }
+    }
+  }
 }

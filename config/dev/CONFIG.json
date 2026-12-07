@@ -1,3 +1,9 @@
 {
-  "appels_de_fonds": {"periodicite": "trimestrielle", "echeances": []}
+  "appels_de_fonds": {
+    "periodicite": "trimestrielle",
+    "echeances": []
+  },
+  "assemblee": {
+    "lieu_par_defaut": "Salle commune de la résidence (fictive)"
+  }
 }

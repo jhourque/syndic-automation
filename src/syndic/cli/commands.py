@@ -14,6 +14,8 @@ from syndic.services import db
 from syndic.services.recovery import recover
 from syndic.services.search import search_documents
 from syndic.services.state import StateStore
+from syndic.workflows import assembly as asm
+from syndic.services import assembly as asmsvc
 from syndic.workflows.ingest_email import ingest_message_tracked
 from syndic.workflows.notices import prepare_notices
 from syndic.workflows.poll import run_poll
@@ -237,6 +239,37 @@ def acc_notices(ctx, a):
 
 # ---------------------------------------------------------------- AG / documents
 def ag_search(ctx, a): return search_documents(ctx.docs, AG_DIR, a.query)
+def _day(v: str | None) -> date:
+    return date.fromisoformat(v) if v else date.today()
+def ag_create(ctx, a):
+    _, cfg = _usable_config(ctx); return asm.create(ctx.state(), cfg, a.date, a.place, a.kind.upper())
+def ag_show(ctx, a): return asm.show(ctx.state(), a.key)
+def ag_agenda_add(ctx, a):
+    _, cfg = _usable_config(ctx)
+    return asm.add_item(ctx.state(), cfg, a.key, a.title, a.description, a.majority, int(a.position) if a.position else None)
+def ag_convocations(ctx, a):
+    copro, cfg = _usable_config(ctx)
+    return asm.prepare_convocations(ctx.state(), ctx.mail, copro, cfg, a.key, _day(a.as_of), a.even_if_late)
+def ag_mark_convoked(ctx, a):
+    _, cfg = _usable_config(ctx); return asm.mark_convoked(ctx.state(), cfg, a.key, a.on, a.approved_by)
+def ag_open(ctx, a): return asm.open_session(ctx.state(), a.key, a.approved_by)
+def ag_attendance(ctx, a):
+    copro, _ = _usable_config(ctx)
+    return asm.record_attendance(ctx.state(), copro, a.key, a.lot, a.mode, a.attendee, a.recorded_by)
+def ag_vote(ctx, a):
+    votes = {}
+    for part in a.votes.split(","):
+        lot, _, v = part.partition("=")
+        if not v: raise CliError("--votes attend LOT-1=pour,LOT-2=contre,...")
+        votes[lot.strip()] = v.strip()
+    return asm.record_votes(ctx.state(), a.key, int(a.item), votes, a.recorded_by)
+def ag_tally(ctx, a):
+    copro, cfg = _usable_config(ctx); return asm.tally(ctx.state(), copro, cfg, a.key, int(a.item))
+def ag_close(ctx, a):
+    copro, cfg = _usable_config(ctx); return asm.close_session(ctx.state(), copro, cfg, a.key, a.approved_by)
+def ag_minutes(ctx, a):
+    copro, cfg = _usable_config(ctx); return asm.make_minutes(ctx.state(), ctx.docs, copro, cfg, a.key)
+def ag_validate_minutes(ctx, a): return asm.validate_minutes(ctx.state(), ctx.docs, a.key, a.approved_by)
 def doc_search(ctx, a):
     if a.sha256: return {"hits": [m.path for m in ctx.docs.search("", {"sha256": a.sha256})]}
     return search_documents(ctx.docs, a.folder or ".", a.query or "")

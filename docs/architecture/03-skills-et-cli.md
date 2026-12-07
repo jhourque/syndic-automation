@@ -9,7 +9,7 @@ cahier des charges (périmètre, entrées/sorties, validation, erreurs, exemples
 |---|---|
 | `copro-admin` | `admin show`, `admin validate` |
 | `copro-accounting` | `accounting prepare-call`, `show`, `reconcile`, `notices` |
-| `copro-ag` | `ag search` |
+| `copro-ag` | `ag search`, `create`, `show`, `agenda-add`, `convocations`, `mark-convoked`, `open`, `attendance`, `vote`, `tally`, `close`, `minutes`, `validate-minutes` (ADR 0009) |
 | `copro-documents` | `documents search`, `to-validate`, `metadata` |
 | `copro-emails` | `emails list`, `show`, `ingest`, `draft-reply`, `send` (DEV seulement) |
 | `copro-followup` | `followup list`, `overdue`, `anomalies`, `complete` |

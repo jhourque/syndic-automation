@@ -74,7 +74,7 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(sh("docker", "ps", "-aq", "--filter", f"name=^/{self.name}$").stdout.strip(), "")
         sh("scripts/prod/run.sh", env=self.env)
         self.assertEqual(self.syndic("accounting", "show", "--key", key)["status"], "WAITING_APPROVAL")
-        self.assertEqual(self.syndic("status")["version"], 1)
+        self.assertEqual(self.syndic("status")["version"], 2)
 
     def test_04_abrupt_kill_then_restart_keeps_state(self):
         key = self.syndic("accounting", "prepare-call", "--amount", "500", "--period", "2026-T2", "--label", "Kill")["operation"]
