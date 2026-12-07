@@ -20,6 +20,7 @@ COPY src/            /opt/syndic/src/
 COPY skills/         /opt/syndic/skills/
 COPY database/       /opt/syndic/database/
 COPY config/default/ /opt/syndic/config/default/
+COPY config/dev/     /opt/syndic/config/dev/
 COPY bin/syndic      /opt/syndic/bin/syndic
 COPY docker/03-syndic-config /etc/cont-init.d/03-syndic-config
 COPY docker/04-syndic-cron /etc/cont-init.d/04-syndic-cron

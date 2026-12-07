@@ -36,6 +36,22 @@ class CliScenarios(unittest.TestCase):
         self.assertEqual(code == 0, ok, err.getvalue() or out.getvalue())
         return json.loads(out.getvalue() if ok else err.getvalue())
 
+    def test_classify_pending_document_creates_folder_and_closes_task(self):
+        self.run_cli("emails", "ingest", "--id", "msg-0002@fixture")        # devis sans dossier -> validation
+        pend = self.run_cli("documents", "to-validate")["documents"]
+        self.assertEqual(len(pend), 1); path = pend[0]["path"]
+        self.assertEqual(self.run_cli("emails", "ingest", "--id", "msg-0002@fixture", "--dossier", "X")["attachments"], [])
+        self.run_cli("documents", "classify", "--path", path, "--folder", "04_TRAVAUX_CONTRATS/../x", "--approved-by", "Admin", ok=False)
+        self.run_cli("documents", "classify", "--path", path, "--folder", "99_AUTRE", "--approved-by", "Admin", ok=False)
+        self.run_cli("documents", "classify", "--path", path, "--folder", "04_TRAVAUX_CONTRATS/TOITURE_2026", "--approved-by", " ", ok=False)
+        r = self.run_cli("documents", "classify", "--path", path, "--folder", "04_TRAVAUX_CONTRATS/TOITURE_2026",
+                         "--approved-by", "Admin", "--type", "devis")
+        self.assertEqual(r["to"], "04_TRAVAUX_CONTRATS/TOITURE_2026/devis_toiture.pdf")
+        self.assertTrue((self.r / "data" / "drive" / r["to"]).exists())
+        self.assertEqual(self.run_cli("documents", "to-validate")["documents"], [])
+        self.assertEqual([t for t in self.run_cli("followup", "list")["tasks"] if t["title"].startswith("Classer")], [])
+        self.assertEqual(self.run_cli("documents", "metadata", "--path", r["to"])["custom"]["gmail_message_id"], "msg-0002@fixture")
+
     def test_call_for_funds_flow_and_traceability(self):
         r = self.run_cli("accounting", "prepare-call", "--amount", "1000,01", "--period", "2026-T1", "--label", "Entretien")
         self.assertEqual((list(r["shares_cents"].values()), r["status"]), ([25000, 25000, 25000, 25001], "WAITING_APPROVAL"))

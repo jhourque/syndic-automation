@@ -1,0 +1,44 @@
+{
+  "_comment": "DONNÉES FICTIVES pour les tests manuels en mode DEV (surcharge config/default/). Aucune personne, adresse ni email réels : domaine example.invalid.",
+  "nom": "Résidence des Tilleuls (fictive)",
+  "adresse": {
+    "ligne1": "12 impasse des Tilleuls",
+    "code_postal": "99999",
+    "ville": "Exempleville"
+  },
+  "immatriculation": "AA-000-000-FICTIF",
+  "syndic": {
+    "nom": "Syndic Bénévole Test",
+    "email": "syndic@example.invalid"
+  },
+  "banque": {
+    "etablissement": "Banque Fictive",
+    "acces": "consultation_seule"
+  },
+  "lots": [
+    {
+      "id": "LOT-1",
+      "proprietaire_ref": "Proprietaire Alpha",
+      "tantiemes": 2500,
+      "email": "alpha@example.invalid"
+    },
+    {
+      "id": "LOT-2",
+      "proprietaire_ref": "Proprietaire Beta",
+      "tantiemes": 2500,
+      "email": "beta@example.invalid"
+    },
+    {
+      "id": "LOT-3",
+      "proprietaire_ref": "Proprietaire Gamma",
+      "tantiemes": 2500,
+      "email": "gamma@example.invalid"
+    },
+    {
+      "id": "LOT-4",
+      "proprietaire_ref": "Proprietaire Delta",
+      "tantiemes": 2500,
+      "email": "delta@example.invalid"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ Traiter les emails entrants, classer leurs pièces jointes, répondre à un copr
 
 ## Procedure
 1. `syndic emails list [--query <mot>] [--label <libellé>]`, puis `syndic emails show --id <id>`.
-2. Pièces jointes : `syndic emails ingest --id <id> [--dossier <chantier>]`. Pour un devis ou un contrat, demander le dossier de chantier ; sans lui la pièce va en validation.
+2. Pièces jointes : `syndic emails ingest --id <id> [--dossier <chantier>]`. Pour un devis ou un contrat, demander le dossier de chantier ; sans lui la pièce va en validation. Un mail déjà ingéré n'est pas retraité : pour classer ensuite une pièce en validation, utiliser `documents classify` (skill `copro-documents`).
 3. Réponse : proposer le texte à l'administrateur, puis `syndic emails draft-reply --id <id> --body-file <fichier>`. Le brouillon n'est pas envoyé.
 4. Envoi (DEV uniquement) : seulement si l'administrateur a dit explicitement « envoie », avec son nom : `syndic emails send --correlation <correlation_id> --approved-by "<nom donné par l'administrateur>"`.
 

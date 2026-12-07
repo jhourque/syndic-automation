@@ -68,7 +68,8 @@ class ReconcileTests(unittest.TestCase):
 
 class ConfigValidationTests(unittest.TestCase):
     def test_template_is_flagged_not_silently_accepted(self):
-        copro, cfg = C.load("COPROPRIETE.json"), C.load("CONFIG.json")
+        roots = [C.builtin_root()]  # modèle livré seul : ni surcharge DEV fictive, ni SYNDIC_CONFIG_DIR
+        copro, cfg = C.load("COPROPRIETE.json", "PROD_SAFE", roots), C.load("CONFIG.json", "PROD_SAFE", roots)
         self.assertTrue(any("nom" in p for p in C.problems(copro, cfg)))
 
     def test_consistent_config(self):

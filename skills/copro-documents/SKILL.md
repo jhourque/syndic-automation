@@ -27,6 +27,10 @@ Retrouver une facture, un devis ou un justificatif ; savoir si un document exist
 1. Recherche : `syndic documents search --query "<mot>" [--folder <dossier>]`.
 2. Doublon : `syndic documents search --sha256 <empreinte>`.
 3. À valider : `syndic documents to-validate`, puis présenter chaque pièce avec sa raison et demander la destination à l'administrateur.
+3b. Classement : après réponse explicite de l'administrateur (jamais de sa propre initiative),
+   `syndic documents classify --path <pièce> --folder <ex. 04_TRAVAUX_CONTRATS/TOITURE_2026> --approved-by "<nom de l'administrateur>" [--type devis]`.
+   Le dossier de chantier est créé par la commande : ne jamais créer de dossier ni déplacer de fichier au shell.
+   Ne pas relancer `emails ingest` pour classer : un mail déjà traité n'est pas retraité.
 4. Détail : `syndic documents metadata --path <chemin>`.
 
 ## Règles de validation

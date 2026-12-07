@@ -145,6 +145,21 @@ class StateStore:
                 self.audit("document.registered", subject=path, details={"sha256": sha256}, now=now)
             return cur.rowcount == 1
 
+    def relocate_document(self, sha256: str, new_path: str, doc_type: str | None, actor: str,
+                          now: datetime | None = None) -> None:
+        """Classement validé par un humain nommé : met à jour la référence et clôt la tâche `validate-doc`."""
+        if not actor or not actor.strip():
+            raise ValueError("validation anonyme refusée")
+        with self.tx():
+            cur = self.conn.execute("UPDATE documents SET path=?, drive_file_id=?, doc_type=? WHERE sha256=?",
+                                    (new_path, new_path, doc_type, sha256))
+            if cur.rowcount != 1:
+                raise KeyError(f"document inconnu (sha256 {sha256[:12]}…)")
+            self.audit("document.classified", actor=actor, subject=new_path, details={"sha256": sha256}, now=now)
+        t = self.get_task(f"validate-doc:{sha256}")
+        if t is not None and t["status"] != S.COMPLETED:
+            self.complete_followup(f"validate-doc:{sha256}", actor, now=now)
+
     # -- checkpoints ------------------------------------------------
     def set_checkpoint(self, workflow: str, key: str, state: dict[str, Any], now: datetime | None = None) -> None:
         with self.tx():

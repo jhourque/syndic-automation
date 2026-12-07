@@ -52,6 +52,9 @@ def build_parser() -> argparse.ArgumentParser:
     g = groups.add_parser("documents").add_subparsers(dest="cmd", required=True)
     cmd(g, "search", c.doc_search, query={"required": False}, folder={"required": False}, sha256={"required": False})
     cmd(g, "to-validate", c.doc_to_validate); cmd(g, "metadata", c.doc_metadata, path={})
+    cmd(g, "classify", c.doc_classify, path={"help": "pièce dans 05_HERMES/DOCUMENTS_A_VALIDER"},
+        folder={"help": "ex. 04_TRAVAUX_CONTRATS/TOITURE_2026 (créé si absent)"}, approved_by={"help": "nom de l'humain qui valide"},
+        type={"required": False, "default": None, "help": "ex. devis, contrat"})
 
     g = groups.add_parser("emails").add_subparsers(dest="cmd", required=True)
     cmd(g, "list", c.em_list, query={"required": False}, label={"required": False})

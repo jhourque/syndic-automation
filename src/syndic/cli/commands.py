@@ -243,6 +243,24 @@ def doc_search(ctx, a):
 def doc_to_validate(ctx, a):
     return {"documents": [{"path": m.path, "reason": m.custom.get("classification_reason"),
                            "source_message": m.custom.get("gmail_message_id")} for m in ctx.docs.list_files(VALIDATION_DIR, {"recursive": True})]}
+CLASSIFY_ROOTS = ("01_ADMINISTRATION", "02_ASSEMBLEES_GENERALES", "03_COMPTABILITE", "04_TRAVAUX_CONTRATS")
+def doc_classify(ctx, a):
+    """Classe une pièce de la zone de validation vers un dossier métier, sur décision humaine nommée."""
+    if not a.approved_by.strip():
+        raise CliError("--approved-by : nom de l'administrateur qui valide le classement (obligatoire)")
+    if Path(a.path).parent.as_posix() != VALIDATION_DIR:
+        raise CliError(f"seules les pièces directement dans {VALIDATION_DIR}/ peuvent être classées")
+    folder = a.folder.strip("/")
+    if ".." in Path(folder).parts or folder.split("/")[0] not in CLASSIFY_ROOTS:
+        raise CliError(f"dossier de destination invalide : doit commencer par {', '.join(CLASSIFY_ROOTS)}")
+    meta = ctx.docs.get_metadata(a.path)
+    dest = f"{folder}/{Path(a.path).name}"
+    if ctx.docs.exists(dest):
+        raise CliError(f"destination existante, rien n'est écrasé : {dest}")
+    state = ctx.state()
+    ctx.docs.move_file(a.path, dest)  # les dossiers manquants sont créés par l'adaptateur
+    state.relocate_document(meta.sha256, dest, a.type, a.approved_by)
+    return {"from": a.path, "to": dest, "approved_by": a.approved_by}
 def doc_metadata(ctx, a):
     m = ctx.docs.get_metadata(a.path); return {"path": m.path, "size": m.size, "sha256": m.sha256, "custom": m.custom}
 
