@@ -17,3 +17,4 @@ make dev-reset CONFIRM=yes   # efface data/dev uniquement, jamais PROD
 ```
 Le LLM se configure à la main (voir `llm.md`) ; sans LLM, `docker exec syndic-hermes-dev syndic <commande>` reste utilisable.
 Fixtures email : `tests/fixtures/gmail/` (copier dans `data/dev/gmail/inbox/`).
+Jeu de données fictif complet et scénarios manuels : `make dev-seed`, voir `scenarios-manuels-dev.md`.

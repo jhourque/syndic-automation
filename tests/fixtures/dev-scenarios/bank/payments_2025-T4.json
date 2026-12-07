@@ -1,0 +1,26 @@
+[
+  {
+    "lot": "LOT-1",
+    "amount_cents": 30000,
+    "date": "2025-10-06",
+    "label": "VIR Proprietaire Alpha 2025-T4"
+  },
+  {
+    "lot": "LOT-2",
+    "amount_cents": 33000,
+    "date": "2025-10-08",
+    "label": "VIR Proprietaire Beta 2025-T4"
+  },
+  {
+    "lot": "LOT-3",
+    "amount_cents": 30000,
+    "date": "2025-10-10",
+    "label": "VIR Proprietaire Gamma 2025-T4"
+  },
+  {
+    "lot": "LOT-9",
+    "amount_cents": 12000,
+    "date": "2025-10-15",
+    "label": "VIR EMETTEUR INCONNU 2025-T4"
+  }
+]

@@ -1,0 +1,23 @@
+Message-ID: <msg-s04@devscenario>
+From: Jardins Exemple <contact@jardins.example>
+To: syndic@example.invalid
+Subject: Facture entretien espaces verts
+Date: Thu, 12 Mar 2026 09:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="==DEVSCENARIO=="
+
+--==DEVSCENARIO==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Bonjour, facture ci-jointe.
+
+--==DEVSCENARIO==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="facture_jardins_2026-03.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQgRklDVElGIEZBQ1RVUkUgRU5UUkVUSUVOIDAwMDc=
+
+--==DEVSCENARIO==--

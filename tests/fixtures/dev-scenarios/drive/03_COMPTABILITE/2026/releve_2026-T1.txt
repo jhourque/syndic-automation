@@ -1,0 +1,10 @@
+RELEVE BANCAIRE FICTIF - Compte de la copropriete - periode 2026-T1
+(donnees fictives pour tests manuels DEV)
+
+Date        Libelle                                              Montant EUR
+2026-01-07  VIR Proprietaire Alpha appel 2026-T1                      300.00
+2026-01-09  VIR Proprietaire Beta appel 2026-T1                       300.00
+2026-01-12  VIR Proprietaire Gamma appel 2026-T1                      300.00
+2026-02-02  Eau commune - facture janvier                             -86.30
+
+Total mouvements de la periode : 813.70 EUR

@@ -1,0 +1,20 @@
+[
+  {
+    "lot": "LOT-1",
+    "amount_cents": 30000,
+    "date": "2026-01-07",
+    "label": "VIR Proprietaire Alpha 2026-T1"
+  },
+  {
+    "lot": "LOT-2",
+    "amount_cents": 30000,
+    "date": "2026-01-09",
+    "label": "VIR Proprietaire Beta 2026-T1"
+  },
+  {
+    "lot": "LOT-3",
+    "amount_cents": 30000,
+    "date": "2026-01-12",
+    "label": "VIR Proprietaire Gamma 2026-T1"
+  }
+]

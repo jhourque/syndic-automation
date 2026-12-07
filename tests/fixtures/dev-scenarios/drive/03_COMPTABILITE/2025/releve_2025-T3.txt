@@ -1,0 +1,11 @@
+RELEVE BANCAIRE FICTIF - Compte de la copropriete - periode 2025-T3
+(donnees fictives pour tests manuels DEV)
+
+Date        Libelle                                              Montant EUR
+2025-07-07  VIR Proprietaire Alpha appel 2025-T3                      400.00
+2025-07-09  VIR Proprietaire Beta appel 2025-T3                       400.00
+2025-07-10  VIR Proprietaire Gamma appel 2025-T3                      400.00
+2025-07-22  VIR Proprietaire Delta appel 2025-T3                      250.00
+2025-08-19  Plomberie - remplacement vanne                           -478.50
+
+Total mouvements de la periode : 971.50 EUR

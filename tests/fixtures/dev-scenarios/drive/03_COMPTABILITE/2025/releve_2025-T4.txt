@@ -1,0 +1,11 @@
+RELEVE BANCAIRE FICTIF - Compte de la copropriete - periode 2025-T4
+(donnees fictives pour tests manuels DEV)
+
+Date        Libelle                                              Montant EUR
+2025-10-06  VIR Proprietaire Alpha appel 2025-T4                      300.00
+2025-10-08  VIR Proprietaire Beta appel 2025-T4                       330.00
+2025-10-10  VIR Proprietaire Gamma appel 2025-T4                      300.00
+2025-10-15  VIR EMETTEUR INCONNU appel 2025-T4                        120.00
+2025-11-20  Eau commune - facture octobre                             -91.20
+
+Total mouvements de la periode : 958.80 EUR
