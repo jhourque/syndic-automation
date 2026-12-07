@@ -10,6 +10,11 @@ ARG HERMES_VERSION=unknown
 ARG HERMES_REF
 USER root
 
+# Éditeur pour les interventions manuelles (docker exec / make dev-bash). Derrière un proxy, build.sh transmet
+# HTTP(S)_PROXY / NO_PROXY via --build-arg (arguments prédéfinis de Docker : non conservés dans l'image finale).
+RUN apt-get update && apt-get install -y --no-install-recommends vim \
+ && rm -rf /var/lib/apt/lists/*
+
 # Livrables immuables (root, lecture seule pour l'utilisateur hermes), hors du volume /opt/data qui masquerait le contenu.
 COPY src/            /opt/syndic/src/
 COPY skills/         /opt/syndic/skills/

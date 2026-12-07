@@ -77,7 +77,9 @@ class GmailMockTests(unittest.TestCase):
             with self.assertRaises(PermissionError): self.m.send_message(d1.draft_id, bad)
         self.assertEqual(list((self.root / "sent").iterdir()), [])
         self.m.send_message(d1.draft_id, ok); self.m.send_message(d1.draft_id, ok)
-        self.assertEqual(len(list((self.root / "sent").iterdir())), 1)
+        self.assertEqual([f.name for f in (self.root / "sent").iterdir()], ["sent-corr-1.json"])
+        self.assertEqual(list((self.root / "drafts").iterdir()), [])   # brouillon consommé, comme sur Gmail
+        self.assertIsNone(self.m.find_draft("corr-1")); self.assertEqual(self.m.find_sent("corr-1"), "sent-corr-1")
 
 
 if __name__ == "__main__":

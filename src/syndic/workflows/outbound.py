@@ -19,7 +19,8 @@ def create_draft_tracked(state: StateStore, mail: MailRepository, corr: str, to:
     key = f"draft:{corr}"
     ob = state.outbox_enqueue(key, "gmail_draft", {"to": to, "subject": subject}, corr, now=now)
     if ob["status"] == S.COMPLETED:
-        return mail.find_draft(corr)
+        # Brouillon déjà créé ; s'il a depuis été envoyé il n'existe plus (comme sur Gmail) : on renvoie sa référence.
+        return mail.find_draft(corr) or Draft(ob["external_id"], corr, tuple(to), subject, body, thread_id)
     if ob["status"] == S.NEW:
         state.outbox_begin(key, now=now)
     draft = mail.create_draft(to, subject, body, corr, thread_id)  # idempotent côté adaptateur

@@ -128,22 +128,29 @@ class GmailMockAdapter(MailRepository):
         p.write_text(json.dumps({**d.__dict__, "to": list(d.to)}, ensure_ascii=False, indent=2), "utf-8")
         return d
 
+    @staticmethod
+    def _sent_id(draft_id: str) -> str:
+        return "sent-" + draft_id.removeprefix("draft-")
+
     def send_message(self, draft_id, approval):
         if not isinstance(approval, Approval) or not approval.approved_by.strip():
             raise PermissionError("envoi refusé : validation humaine explicite requise")
         if approval.scope != f"send:{draft_id}":
             raise PermissionError("envoi refusé : la validation ne couvre pas ce brouillon")
+        sent_id = self._sent_id(draft_id)
+        out = self.root / "sent" / f"{sent_id}.json"
+        if out.exists():  # idempotence : pas de double envoi simulé (le brouillon a déjà été consommé)
+            return sent_id
         src = next((p for p in (self.root / "drafts").glob("*.json")
                     if json.loads(p.read_text("utf-8"))["draft_id"] == draft_id), None)
         if src is None:
             raise KeyError(draft_id)
-        out = self.root / "sent" / f"{draft_id}.json"
-        if not out.exists():  # idempotence : pas de double envoi simulé
-            data = json.loads(src.read_text("utf-8"))
-            data["approved_by"] = approval.approved_by
-            data["approved_at"] = approval.approved_at.isoformat()
-            out.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
-        return f"sent-{draft_id}"
+        data = json.loads(src.read_text("utf-8"))
+        data["approved_by"] = approval.approved_by
+        data["approved_at"] = approval.approved_at.isoformat()
+        out.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+        src.unlink()  # comme Gmail : un brouillon envoyé n'existe plus (écrit dans sent/ d'abord, puis supprimé)
+        return sent_id
 
     def find_draft(self, correlation_id):
         p = self._draft_path(correlation_id)
@@ -155,6 +162,6 @@ class GmailMockAdapter(MailRepository):
     def find_sent(self, correlation_id):
         for p in (self.root / "sent").glob("*.json"):
             if json.loads(p.read_text("utf-8")).get("correlation_id") == correlation_id:
-                return f"sent-{p.stem}"
+                return p.stem
         return None
 
