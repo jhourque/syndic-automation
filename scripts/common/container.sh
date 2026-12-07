@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Construction et lancement du conteneur (partagé DEV/PROD). À sourcer après lib.sh.
-# Jamais de Docker Compose, jamais de --platform, jamais de port publié, jamais deux conteneurs sur le même HERMES_HOME.
+# Jamais de Docker Compose, jamais de --platform, jamais de port publié (seule exception : dashboard DEV sur 127.0.0.1), jamais deux conteneurs sur le même HERMES_HOME.
 
 # Refuse de démarrer si un AUTRE conteneur monte déjà l'un de ces répertoires (CLAUDE.md §6.3).
 assert_dirs_unused() { # <nom-conteneur> <répertoire>...
@@ -25,6 +25,10 @@ run_container() {
     -e "SYNDIC_POLL_SCHEDULE=${SYNDIC_POLL_SCHEDULE:-every 30m}"
     -e "OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
     -v "$hdir:/opt/data" -v "$bdir:/var/lib/syndic")
+  # Dashboard Hermes : DEV uniquement, publié sur 127.0.0.1 seulement (jamais en PROD). Port 0 = désactivé.
+  if [[ "$mode" == DEV && "${SYNDIC_DEV_DASHBOARD_PORT:-9119}" != 0 ]]; then
+    args+=(-p "127.0.0.1:${SYNDIC_DEV_DASHBOARD_PORT:-9119}:9119")
+  fi
   [[ "$sdir" == "-" ]] || args+=(-v "$sdir:/run/secrets/syndic:ro")
   [[ "$envf" == "-" ]] || args+=(--env-file "$envf")
   args+=("$image" hermes gateway run)

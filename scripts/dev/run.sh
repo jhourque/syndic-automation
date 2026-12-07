@@ -18,3 +18,4 @@ assert_dirs_unused "$NAME" "$HDIR" "$REPO_ROOT/data/dev"
 run_container DEV "$NAME" "$HDIR" "$REPO_ROOT/data/dev" - "$envf" "$(id -u)" "$(id -g)" "$IMAGE" no
 wait_healthy "$NAME"
 log "DEV prêt. TUI : docker exec -it $NAME hermes   |   CLI : docker exec $NAME syndic status   |   arrêt : make dev-stop"
+"$REPO_ROOT/scripts/dev/dashboard.sh"
