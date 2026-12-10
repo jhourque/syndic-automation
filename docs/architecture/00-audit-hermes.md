@@ -1,7 +1,7 @@
 # Phase 0 — Audit technique Hermes Agent
 
 Date de l'audit : 2026-12-06. Sources : API Docker Hub, API GitHub, et fichiers du dépôt
-`NousResearch/hermes-agent` au tag `v0.23.6` (Dockerfile, `docker/*.sh`,
+`NousResearch/hermes-agent` au tag `v1.0.0` (Dockerfile, `docker/*.sh`,
 `website/docs/user-guide/docker.md`, `features/skills.md`, `configuration.md`).
 
 Légende : **[CONFIRMÉ]** lu dans la source ou la doc. **[HYPOTHÈSE]** déduit, à valider par un test
@@ -11,13 +11,13 @@ avant de s'y fier.
 
 | Élément | Valeur | Statut |
 |---|---|---|
-| Dernière release stable | `v0.23.6` (publiée le 2026-12-02, licence MIT) | CONFIRMÉ |
-| Image Docker | `nousresearch/hermes-agent:v0.23.6` | CONFIRMÉ |
-| Digest du manifeste multi-arch | `sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b` | CONFIRMÉ |
+| Dernière release stable | `v1.0.0` (publiée le 2026-12-08, licence MIT) | CONFIRMÉ |
+| Image Docker | `nousresearch/hermes-agent:v1.0.0` | CONFIRMÉ |
+| Digest du manifeste multi-arch | `sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8` | CONFIRMÉ |
 | Architectures | `amd64` et `arm64` | CONFIRMÉ |
 | Tags à éviter | `latest`, `stable`, `main`, `canary.*`, `rc.*` | CONFIRMÉ (règle du projet) |
 
-La doc indique aussi des tags `X.Y.Z` (sans `v`) pour les images stables. Seul `v0.23.6` a été
+La doc indique aussi des tags `X.Y.Z` (sans `v`) pour les images stables. Seul `v1.0.0` a été
 vu sur Docker Hub : épingler par digest plutôt que par tag.
 
 Le `Dockerfile` du dépôt Hermes est basé sur `debian:trixie-20261020`, épinglé par digest.
@@ -26,7 +26,7 @@ Le `Dockerfile` du dépôt Hermes est basé sur `debian:trixie-20261020`, éping
 
 > Décision 2026-12-06 (ADR 0005) : l'application suit l'architecture de l'hôte ; ARM64/Jetson est une possibilité, non une obligation.
 
-- Le manifeste `v0.23.6` contient une entrée `arm64`. CONFIRMÉ.
+- Le manifeste `v1.0.0` contient une entrée `arm64`. CONFIRMÉ.
 - La doc précise que le workflow construit et teste amd64 et arm64. CONFIRMÉ.
 - **Non vérifié** : le fonctionnement réel sur un Jetson Orin Nano Super (JetPack, noyau, mémoire), s'il est utilisé.
   La machine de développement actuelle est `amd64`. Les tests sont à rejouer sur chaque architecture réellement utilisée.
@@ -171,9 +171,9 @@ avec un volume vide puis plein.
 | # | Question | Recommandation |
 |---|---|---|
 | D1 | Comment l'administrateur interagit-il avec l'agent en PROD ? | **TRANCHÉ (2026-12-06)** : pour commencer, via `docker exec` en TUI ou en ligne de commande (`hermes chat`), sans passerelle de chat. Aucun port publié. Le déclenchement périodique reste à décider (planificateur hôte appelant une commande `syndic` déterministe, recommandé). |
-| D2 | DEV : Hermes natif (Python 3.14) ou image Docker officielle en local ? | **TRANCHÉ (2026-12-06)** : image Docker officielle épinglée (`v0.23.6`, par digest), pour être dans le même contexte qu'en PROD. **Déviation du CLAUDE.md §4.1** (« Hermes natif, sans conteneur obligatoire ») à consigner dans un ADR. Conséquences : `make dev-*` utilise `docker run` avec des montages sur `data/dev/`, un `HERMES_HOME` DEV distinct (jamais celui de PROD), et les adaptateurs DEV (Drive local, Gmail mock) ; aucune clé Google dans l'environnement DEV. |
+| D2 | DEV : Hermes natif (Python 3.14) ou image Docker officielle en local ? | **TRANCHÉ (2026-12-06)** : image Docker officielle épinglée (`v1.0.0`, par digest), pour être dans le même contexte qu'en PROD. **Déviation du CLAUDE.md §4.1** (« Hermes natif, sans conteneur obligatoire ») à consigner dans un ADR. Conséquences : `make dev-*` utilise `docker run` avec des montages sur `data/dev/`, un `HERMES_HOME` DEV distinct (jamais celui de PROD), et les adaptateurs DEV (Drive local, Gmail mock) ; aucune clé Google dans l'environnement DEV. |
 | D3 | En `PROD_SAFE`, interdire à l'agent de modifier skills et configuration ? | **TRANCHÉ (2026-12-06)** : oui. Le mécanisme exact (désactiver `skill_manage`, le curator, etc.) reste à identifier dans la doc et à tester. |
-| D4 | Modèle LLM de départ (Ollama local ou OpenRouter) et sa taille sur Orin Nano ? | **TRANCHÉ (2026-12-06)** : configuré à la main ultérieurement par l'administrateur, choix non fait. Pistes : AWS Bedrock en DEV, OpenRouter en PROD. Le dépôt ne fige aucun fournisseur : la config LLM vit uniquement dans le `config.yaml` / `.env` persistants et non versionnés. Reste à vérifier que Hermes `v0.23.6` supporte Bedrock. |
+| D4 | Modèle LLM de départ (Ollama local ou OpenRouter) et sa taille sur Orin Nano ? | **TRANCHÉ (2026-12-06)** : configuré à la main ultérieurement par l'administrateur, choix non fait. Pistes : AWS Bedrock en DEV, OpenRouter en PROD. Le dépôt ne fige aucun fournisseur : la config LLM vit uniquement dans le `config.yaml` / `.env` persistants et non versionnés. Reste à vérifier que Hermes `v1.0.0` supporte Bedrock. |
 
 ## 10. Points restant à valider
 

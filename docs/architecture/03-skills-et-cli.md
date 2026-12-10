@@ -1,7 +1,7 @@
 # Skills Hermes et CLI déterministe (phase 4)
 
 Les six skills (`skills/copro-*/SKILL.md`) ne contiennent aucune logique : elles appellent `bin/syndic <groupe> <commande>`
-(`python -m syndic.cli`), qui renvoie du JSON. Format conforme à Hermes v0.23.6 (frontmatter `name`, `description`,
+(`python -m syndic.cli`), qui renvoie du JSON. Format conforme à Hermes v1.0.0 (frontmatter `name`, `description`,
 `version`, `metadata.hermes`) avec les rubriques Hermes (When to Use, Procedure, Pitfalls, Verification) et celles du
 cahier des charges (périmètre, entrées/sorties, validation, erreurs, exemples de tests).
 
@@ -32,7 +32,7 @@ Rapprochement : `PAID`, `PARTIAL`, `OVERPAID`, `UNPAID`, règlements non affect�
 - Mode autre que `DEV` : la CLI refuse de s'exécuter tant que les adaptateurs Google n'existent pas (phase 6).
 - Chaque appel CLI qui touche la base prend le verrou d'instance (attente bornée à 15 s).
 
-## Validation avec Hermes v0.23.6 (sans LLM)
+## Validation avec Hermes v1.0.0 (sans LLM)
 Dans l'image officielle épinglée, avec un `HERMES_HOME` jetable, `skills.external_dirs: [/opt/syndic/skills]` dans `config.yaml`
 et le dossier `skills/` monté en lecture seule : `hermes skills list` affiche les six skills (source « local », activées). Une écriture
 dans le dossier monté échoue (système de fichiers en lecture seule). Cela valide les points (a) et en partie (b) de l'ADR 0002.

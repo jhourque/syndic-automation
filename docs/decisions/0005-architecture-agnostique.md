@@ -6,7 +6,7 @@ Le Jetson ARM64 reste une cible possible, pas une obligation.
 ## Décision
 L'application se construit et se lance sur l'architecture de la machine hôte (amd64 ou arm64).
 - Le code applicatif est du Python pur (stdlib) : aucune dépendance native, donc aucune dépendance d'architecture.
-- L'image de base est référencée par le digest du **manifeste multi-architecture** `v0.23.6` : `docker pull`/`docker build`
+- L'image de base est référencée par le digest du **manifeste multi-architecture** `v1.0.0` : `docker pull`/`docker build`
   sélectionnent automatiquement la variante de l'hôte.
 - Aucun script, Dockerfile ou test ne doit contenir `--platform`, `linux/arm64`, `linux/amd64`, ni `TARGETARCH` figé.
   Toute dépendance système ajoutée au Dockerfile doit exister sur les deux architectures.

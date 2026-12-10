@@ -23,7 +23,7 @@ Six skills dans `skills/` (`copro-admin`, `-accounting`, `-ag`, `-documents`, `-
 `make dev-check dev-init dev-test dev-run dev-reset` et `make build prod-check deploy status logs stop backup restore recover`.
 
 ## Documentation
-- `docs/architecture/00-audit-hermes.md` : audit de Hermes v0.23.6 et décisions D1 à D4.
+- `docs/architecture/00-audit-hermes.md` : audit de Hermes v1.0.0 et décisions D1 à D4.
 - `docs/decisions/` : ADR.
 - `docs/operations/` : installation DEV et PROD, Google OAuth, LLM, sauvegarde/restauration, mise à jour de Hermes, validation humaine, dépannage.
 - `docs/architecture/06-limites.md` : décisions, écarts et limites restantes.

@@ -1,7 +1,7 @@
 # Image syndic : image officielle Hermes épinglée par digest (manifeste multi-architecture) + code, skills et
 # schémas versionnés. Aucun secret, aucune donnée. Build pour l'architecture de l'hôte (jamais de --platform).
 # La valeur par défaut doit rester identique à config/default/hermes-base.env (vérifié par les tests).
-ARG HERMES_REF=nousresearch/hermes-agent@sha256:0baca7f8fc79c3cac0b06d3537e8d2e98b5ee1283f2d7d73a763d42cabfa579b
+ARG HERMES_REF=nousresearch/hermes-agent@sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8
 FROM ${HERMES_REF}
 
 ARG SYNDIC_VERSION=0.0.0

@@ -1,7 +1,7 @@
 # Image Docker et lancement (phase 5)
 
 ## Image
-`Dockerfile` dérivé de `nousresearch/hermes-agent@sha256:0baca7f8…` (v0.23.6, manifeste multi-architecture : Docker prend la
+`Dockerfile` dérivé de `nousresearch/hermes-agent@sha256:0e964bd7…` (v1.0.0, manifeste multi-architecture : Docker prend la
 variante de l'hôte). Contenu ajouté, sous `/opt/syndic` (root, lecture seule pour l'utilisateur `hermes`, **hors du volume `/opt/data`**) :
 `src/`, `skills/`, `database/`, `config/default/`, `bin/syndic` (lien `/usr/local/bin/syndic`). L'ENTRYPOINT et le démarrage officiels
 (s6-overlay) sont conservés ; le CMD `sleep infinity` garde le conteneur actif pour `docker exec` (décision D1). Aucun port, aucun `USER`
