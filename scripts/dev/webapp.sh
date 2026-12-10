@@ -13,8 +13,12 @@ PWF="$REPO_ROOT/data/dev/dashboard-password"
 if ! docker exec "$NAME" grep -q basic_auth /opt/data/config.yaml 2>/dev/null; then
   pw="${SYNDIC_DEV_DASHBOARD_PASSWORD:-$(cat "$PWF" 2>/dev/null || openssl rand -hex 12)}"
   (umask 077; printf '%s\n' "$pw" > "$PWF")
-  printf '%s\n' "$pw" | hx webapp password --username admin --password-stdin >/dev/null 2>&1 \
-    || fail "échec de la définition du mot de passe du webapp"
+  # Quelques essais : juste après le démarrage, Hermes peut encore tenir config.yaml (le message d'erreur est affiché).
+  for i in 1 2 3 4 5; do
+    err="$(printf '%s\n' "$pw" | hx webapp password --username admin --password-stdin 2>&1)" && break
+    [[ "$i" != 5 ]] || { printf '%s\n' "$err" >&2; fail "échec de la définition du mot de passe du webapp"; }
+    sleep 5
+  done
 fi
 for kv in "webapp.enabled true" "webapp.host 0.0.0.0" "webapp.port 9120"; do
   # shellcheck disable=SC2086
