@@ -29,6 +29,10 @@ run_container() {
   if [[ "$mode" == DEV && "${SYNDIC_DEV_DASHBOARD_PORT:-9119}" != 0 ]]; then
     args+=(-p "127.0.0.1:${SYNDIC_DEV_DASHBOARD_PORT:-9119}:9119")
   fi
+  # Webapp Hermes (gateway, distinct du dashboard) : DEV uniquement, 127.0.0.1 seulement. Port 0 = désactivé.
+  if [[ "$mode" == DEV && "${SYNDIC_DEV_WEBAPP_PORT:-9120}" != 0 ]]; then
+    args+=(-p "127.0.0.1:${SYNDIC_DEV_WEBAPP_PORT:-9120}:9120")
+  fi
   [[ "$sdir" == "-" ]] || args+=(-v "$sdir:/run/secrets/syndic:ro")
   [[ "$envf" == "-" ]] || args+=(--env-file "$envf")
   args+=("$image" hermes gateway run)

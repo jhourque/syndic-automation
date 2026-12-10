@@ -117,7 +117,7 @@ Avec le TUI, on peut dicter le déroulé (« Crée l'AG du 16 mai 2026… », «
 
 À utiliser **quand un LLM est configuré** (`llm.md`). Non testé de bout en bout : le comportement de l'agent est justement ce que ces essais vérifient.
 
-- **TUI** : `docker exec -it syndic-hermes-dev hermes`. **Dashboard** : `http://127.0.0.1:9119` (utilisateur `admin`, mot de passe dans `data/dev/dashboard-password`).
+- **TUI** : `docker exec -it syndic-hermes-dev hermes`. **Dashboard** (déprécié) : `http://127.0.0.1:9119`. **Webapp** : `http://127.0.0.1:9120` (utilisateur `admin`, mot de passe dans `data/dev/dashboard-password`).
 - Les skills `copro-*` sont chargées automatiquement. Les phrases ci-dessous sont des exemples à reformuler librement.
 - **Votre nom** : donnez-le explicitement dans la phrase (« validé par Marie Test »). L'agent ne doit jamais en choisir un lui-même ; s'il le fait, c'est une anomalie à noter.
 - **Contrôle systématique** : après chaque étape, vérifiez en parallèle par la CLI (`make dev-bash` puis la commande du tableau correspondant) que l'état en base est bien celui annoncé par l'agent.
