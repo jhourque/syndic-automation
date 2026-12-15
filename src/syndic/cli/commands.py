@@ -112,6 +112,28 @@ def poll(ctx, a):
     return rep if (rep["attention"] or not a.quiet_if_idle) else None
 
 
+def backup_cloud(ctx, a):
+    """Sauvegarde chiffrée de l'état vers Drive (ADR 0010). Cron Hermes quotidien, sans LLM. Échec : anomalie + code 1."""
+    from syndic.services import cloud_backup as cb
+    try:
+        _, cfg = ctx.config()
+    except cfgmod.ConfigError:
+        cfg = {}
+    sc = cfg.get("sauvegarde_cloud") or {}
+    if not sc.get("actif", True):
+        return None if a.quiet_if_ok else {"status": "DISABLED"}
+    cert = Path(os.environ.get("SYNDIC_BACKUP_CERT") or cb.DEFAULT_CERT)
+    if ctx.mode == "DEV" and not cert.is_file():       # DEV sans certificat : pas d'erreur (aucune donnée réelle à protéger)
+        return None if a.quiet_if_ok else {"status": "SKIPPED", "reason": f"certificat absent ({cert})"}
+    cfg_dir = os.environ.get("SYNDIC_CONFIG_DIR")
+    try:
+        rep = cb.run(ctx.state(), ctx.docs, cert=cert, config_dir=Path(cfg_dir) if cfg_dir else None,
+                     keep=int(sc.get("generations", cb.DEFAULT_KEEP)))
+    except cb.CloudBackupError as e:
+        raise CliError(str(e)) from e
+    return None if (a.quiet_if_ok and rep["status"] == "ALREADY_DONE") else rep
+
+
 def status(ctx, a):
     s = ctx.state(); db.integrity_check(s.conn)
     return {"version": db.current_version(s.conn), "mode": ctx.mode,

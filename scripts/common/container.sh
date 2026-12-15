@@ -23,6 +23,7 @@ run_container() {
     --add-host host.docker.internal:host-gateway
     -e "HERMES_UID=$uid" -e "HERMES_GID=$gid" -e "SYNDIC_MODE=$mode"
     -e "SYNDIC_POLL_SCHEDULE=${SYNDIC_POLL_SCHEDULE:-every 30m}"
+    -e "SYNDIC_BACKUP_SCHEDULE=${SYNDIC_BACKUP_SCHEDULE:-30 2 * * *}"
     -e "OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}"
     -v "$hdir:/opt/data" -v "$bdir:/var/lib/syndic")
   # Dashboard Hermes : DEV uniquement, publié sur 127.0.0.1 seulement (jamais en PROD). Port 0 = désactivé.
@@ -32,6 +33,11 @@ run_container() {
   # Webapp Hermes (gateway, distinct du dashboard) : DEV uniquement, 127.0.0.1 seulement. Port 0 = désactivé.
   if [[ "$mode" == DEV && "${SYNDIC_DEV_WEBAPP_PORT:-9120}" != 0 ]]; then
     args+=(-p "127.0.0.1:${SYNDIC_DEV_WEBAPP_PORT:-9120}:9120")
+  fi
+  # Certificat PUBLIC de sauvegarde (lecture seule) : la sauvegarde quotidienne vers Drive chiffre avec lui (ADR 0010).
+  # La clé privée n'est jamais montée. Sans certificat : la tâche échoue en PROD (anomalie), est ignorée en DEV.
+  if [[ -n "${SYNDIC_BACKUP_CERT:-}" && -f "$SYNDIC_BACKUP_CERT" ]]; then
+    args+=(-v "$SYNDIC_BACKUP_CERT:/run/syndic/backup-cert.pem:ro")
   fi
   [[ "$sdir" == "-" ]] || args+=(-v "$sdir:/run/secrets/syndic:ro")
   [[ "$envf" == "-" ]] || args+=(--env-file "$envf")

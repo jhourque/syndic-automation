@@ -39,6 +39,14 @@ class DocumentRepository(ABC):
     @abstractmethod
     def exists(self, file_id_or_path: str) -> bool: ...
 
+    def delete_generated_file(self, path: str, *, kind: str, under: str) -> None:
+        """Suppression STRICTEMENT limitée aux fichiers générés par l'application (ADR 0010), jamais aux originaux.
+
+        Refusée (PermissionError) sauf si : le fichier est un enfant direct du dossier `under`, et ses métadonnées
+        portent `kind` (posé à l'écriture par l'application). Un fichier déposé à la main n'a pas ces métadonnées.
+        """
+        raise NotImplementedError
+
 
 class MailRepository(ABC):
     """Messagerie (Gmail en PROD, fixtures en DEV). Aucun envoi sans `Approval`."""

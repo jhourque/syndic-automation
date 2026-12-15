@@ -105,13 +105,14 @@ class ImageTests(unittest.TestCase):
 
     def test_09_periodic_job_in_hermes_cron_without_llm(self):
         hm = ("docker", "exec", "-u", "hermes", self.name, "hermes")
-        def jobs():
+        def jobs(name="syndic-poll"):
             d = json.loads(sh("docker", "exec", self.name, "cat", "/opt/data/cron/jobs.json").stdout)
-            return [j for j in (d["jobs"] if isinstance(d, dict) else d) if j.get("name") == "syndic-poll"]
-        self.assertEqual(len(jobs()), 1)
-        sh("docker", "exec", self.name, "test", "-x", "/opt/data/scripts/syndic-poll.sh")
+            return [j for j in (d["jobs"] if isinstance(d, dict) else d) if j.get("name") == name]
+        self.assertEqual(len(jobs()), 1); self.assertEqual(len(jobs("syndic-backup")), 1)       # sauvegarde quotidienne vers Drive (ADR 0010)
+        for script in ("syndic-poll.sh", "syndic-backup.sh"):
+            sh("docker", "exec", self.name, "test", "-x", f"/opt/data/scripts/{script}")
         sh("scripts/prod/stop.sh", env=self.env); sh("scripts/prod/run.sh", env=self.env)       # le conteneur est jetable, la tâche persiste
-        self.assertEqual(len(jobs()), 1)                                                     # pas de doublon au redémarrage
+        self.assertEqual(len(jobs()), 1); self.assertEqual(len(jobs("syndic-backup")), 1)                                                     # pas de doublon au redémarrage
         self.assertIn("running", sh(*hm, "cron", "status").stdout.lower())                   # le planificateur tourne dans la passerelle
         self.assertEqual(sh("docker", "port", self.name).stdout.strip(), "")                 # aucun port publié
         jid = jobs()[0]["id"]

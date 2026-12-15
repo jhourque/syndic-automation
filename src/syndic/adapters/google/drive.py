@@ -228,6 +228,24 @@ class GoogleDriveAdapter(DocumentRepository):
                            params={"addParents": parent, "removeParents": ",".join(src.get("parents", [])), "fields": FIELDS})
         return self._meta(r, destination)
 
+    def delete_generated_file(self, path: str, *, kind: str, under: str) -> None:
+        """Met à la corbeille (récupérable ~30 jours, pas de suppression définitive) un fichier généré par l'application.
+
+        Garde-fous : enfant direct de `under`, métadonnées `kind` posées par l'application, et `appProperties.sha256`
+        (présent seulement sur les fichiers créés par l'application via `write_file`). Avec `drive.file`, Drive refuse de toute
+        façon l'écriture sur un fichier que l'application n'a pas créé.
+        """
+        under = under.strip("/")
+        if ".." in path.split("/") or path.strip("/").rpartition("/")[0] != under:
+            raise PermissionError(f"suppression refusée : {path!r} n'est pas un enfant direct de {under!r}")
+        f = self._file(path)
+        if f is None:
+            raise FileNotFoundError(path)
+        custom = self._meta(f, path).custom
+        if custom.get("kind") != kind or "sha256" not in (f.get("appProperties") or {}):
+            raise PermissionError(f"suppression refusée : {path!r} n'est pas un fichier généré par l'application ({kind})")
+        self.http.json("PATCH", f"{API}/{f['id']}", params={"fields": "id,trashed"}, json_body={"trashed": True})
+
     def search(self, query: str, filters: dict[str, Any] | None = None) -> list[FileMetadata]:
         flt = filters or {}
         if flt.get("sha256"):  # recherche exacte pour les fichiers créés par l'application (appProperties)

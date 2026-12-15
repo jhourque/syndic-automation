@@ -26,6 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
         groups.add_parser(name).set_defaults(fn=fn)
 
     p = groups.add_parser("poll"); p.set_defaults(fn=c.poll); p.add_argument("--quiet-if-idle", action="store_true")
+    p = groups.add_parser("backup-cloud"); p.set_defaults(fn=c.backup_cloud); p.add_argument("--quiet-if-ok", action="store_true")
     cmd(groups, "backup-db", c.backup_db, db={}, dest={})
     cmd(groups, "verify-db", c.verify_db, db={})
     groups.add_parser("doctor").set_defaults(fn=c.doctor)

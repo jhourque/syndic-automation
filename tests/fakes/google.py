@@ -117,6 +117,9 @@ class FakeGoogle:
             d = json.loads(body); nid = self.drive_file(d["name"], d["parents"][0], self.content[fid]); return _r(200, self.files[nid])
         if method == "GET" and q.get("alt") == "media": return Response(200, {}, self.content[fid])
         if method == "GET": return _r(200, f)
+        if method == "PATCH" and "trashed" in json.loads(body or b"{}"):
+            f["trashed"] = json.loads(body)["trashed"]; self.trashed_ids = getattr(self, "trashed_ids", []) + [fid]
+            return _r(200, {"id": fid, "trashed": f["trashed"]})
         if method == "PATCH":
             f["name"] = json.loads(body).get("name", f["name"])
             f["parents"] = [x for x in f["parents"] if x not in q.get("removeParents", "").split(",")] + [q["addParents"]]

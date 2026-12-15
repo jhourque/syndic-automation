@@ -108,6 +108,18 @@ class LocalDriveAdapter(DocumentRepository):
             shutil.move(self._sidecar(src), self._sidecar(dst))
         return self._meta(dst)
 
+    def delete_generated_file(self, path: str, *, kind: str, under: str) -> None:
+        p, u = self._p(path), self._p(under)
+        if p.parent != u:
+            raise PermissionError(f"suppression refusée : {path!r} n'est pas un enfant direct de {under!r}")
+        sc = self._sidecar(p)
+        meta = json.loads(sc.read_text("utf-8")) if sc.exists() else {}
+        if meta.get("kind") != kind:
+            raise PermissionError(f"suppression refusée : {path!r} n'est pas un fichier généré par l'application ({kind})")
+        if not p.is_file():
+            raise FileNotFoundError(path)
+        p.unlink(); sc.unlink(missing_ok=True)
+
     def search(self, query: str, filters: dict[str, Any] | None = None) -> list[FileMetadata]:
         filters = {**(filters or {}), "recursive": True}
         q = query.lower()

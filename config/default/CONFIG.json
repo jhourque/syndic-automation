@@ -22,6 +22,11 @@
     "lease_secondes": 300,
     "tentatives_max": 5
   },
+  "sauvegarde_cloud": {
+    "_comment": "Sauvegarde quotidienne chiffrée de l'état vers 05_HERMES/SAUVEGARDES (ADR 0010). Rythme : SYNDIC_BACKUP_SCHEDULE.",
+    "actif": true,
+    "generations": 14
+  },
   "polling": {
     "email_query": null,
     "max_messages": 50

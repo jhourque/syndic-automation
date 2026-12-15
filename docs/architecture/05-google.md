@@ -19,6 +19,9 @@ recherche limitée à l'arborescence configurée ; SHA-256 recherché exactement
 Limites : envoi simple (multipart) jusqu'à 25 Mo (non testé en grandeur nature) ; les doublons de fichiers déposés à la main ne sont détectés par hash que
 via un parcours ; Google Docs natifs non gérés.
 
+Suppression : une seule opération, `delete_generated_file` (ADR 0010) = **mise à la corbeille** d'un fichier généré par l'application, enfant direct de
+`05_HERMES/SAUVEGARDES`, portant `kind=syndic-backup` et `appProperties.sha256`. Jamais de suppression définitive ni de suppression d'un original.
+
 ## Gmail (`GmailApiAdapter`)
 Implémente `MailRepository`. Lecture, pièces jointes (identifiant stable = `partId`), fils, brouillons idempotents. **Envoi et libellés désactivés** (ADR 0006).
 Corrélation : `Message-ID` déterministe + en-tête `X-Syndic-Correlation-Id` ; `find_draft`/`find_sent` cherchent par `rfc822msgid:`.
@@ -33,4 +36,5 @@ garde-fous (envoi, scopes, hôtes) vérifiés par mutation. **Ce ne sont pas des
 2. **Gmail conserve-t-il le `Message-ID` fourni après `drafts.send` ?** Si oui, `find_sent` fonctionne ; sinon les envois incertains resteront des anomalies (comportement sûr).
 3. Un brouillon créé par l'API a bien le `Message-ID` et l'en-tête de corrélation ; `drafts.list q=rfc822msgid:` le retrouve.
 4. Quotas et temps de réponse sur une vraie boîte ; comportement avec pièces jointes volumineuses.
-5. Le jeton refusé (`invalid_grant`) produit bien un message exploitable ; durée de vie du refresh token (application en mode « test » : 7 jours).
+5. Sauvegarde quotidienne (ADR 0010) : `drive.file` autorise-t-il la création dans `05_HERMES/SAUVEGARDES` (dossier créé par l'application ou non) et la mise à la corbeille d'un fichier qu'elle a créé ?
+6. Le jeton refusé (`invalid_grant`) produit bien un message exploitable ; durée de vie du refresh token (application en mode « test » : 7 jours).
